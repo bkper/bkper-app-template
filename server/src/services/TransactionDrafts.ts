@@ -1,8 +1,9 @@
 import { Context, Effect, Layer } from "effect";
+import { APP_ID } from "../appId.ts";
 import { BkperApi } from "../connectors/BkperApi.ts";
 import type { BkperRequestError } from "../connectors/BkperApi.ts";
 
-const DEFAULT_PERCENTAGE = 0.2;
+const DEFAULT_PERCENTAGE = 20;
 const DEFAULT_FRACTION_DIGITS = 2;
 
 export interface PercentageDraftInput {
@@ -12,7 +13,10 @@ export interface PercentageDraftInput {
     readonly description: string;
     readonly from: bkper.Account;
     readonly to: bkper.Account;
-    readonly percentage?: number;
+    /** The transaction the draft answers: it gets at most one draft. */
+    readonly transactionId: string;
+    /** A percent, such as 12.5 for 12.5%; 20 when undefined. */
+    readonly percentage?: number | undefined;
 }
 
 export interface PercentageDraft {
@@ -21,17 +25,19 @@ export interface PercentageDraft {
     readonly formattedAmount: string;
 }
 
-const formatPercentage = (percentage: number): string => {
-    const value = percentage * 100;
-    return Number.isInteger(value) ? `${value}%` : `${value.toFixed(2).replace(/\.?0+$/, "")}%`;
-};
+const formatPercentage = (percentage: number): string =>
+    Number.isInteger(percentage) ? `${percentage}%` : `${percentage.toFixed(2).replace(/\.?0+$/, "")}%`;
+
+// Bkper strips `:` from remote ids, so the id joins its parts with `-`.
+const draftRemoteId = (transactionId: string) => `${APP_ID}-${transactionId}`;
 
 export class TransactionDrafts extends Context.Service<
     TransactionDrafts,
     {
         /**
          * Creates a draft that moves a percentage of the original resources between the same origin and destination
-         * Accounts. A draft changes no balance until a person posts it.
+         * Accounts. A draft changes no balance until a person posts it. A transaction gets one draft: asking again
+         * returns the draft Bkper already has, unless it was trashed.
          */
         readonly createPercentageDraft: (
             input: PercentageDraftInput,
@@ -47,7 +53,7 @@ export class TransactionDrafts extends Context.Service<
                 input: PercentageDraftInput,
             ) {
                 const percentage = input.percentage ?? DEFAULT_PERCENTAGE;
-                const amount = input.amount * percentage;
+                const amount = (input.amount * percentage) / 100;
                 const description = `${formatPercentage(percentage)} of ${input.description}`;
 
                 yield* bkper.createDraft(input.book, {
@@ -56,6 +62,7 @@ export class TransactionDrafts extends Context.Service<
                     description,
                     from: input.from,
                     to: input.to,
+                    remoteId: draftRemoteId(input.transactionId),
                 });
 
                 return {

@@ -14,6 +14,8 @@ export interface NewTransaction {
     readonly description: string;
     readonly from: bkper.Account;
     readonly to: bkper.Account;
+    /** Bkper creates one transaction per remote id in a Book: creating it again returns the existing one. */
+    readonly remoteId: string;
 }
 
 const UNNAMED_BALANCE_CONTAINER = "Unnamed account";
@@ -68,6 +70,7 @@ export class BkperApi extends Context.Service<
                         .setDescription(transaction.description)
                         .from(transaction.from)
                         .to(transaction.to)
+                        .addRemoteId(transaction.remoteId)
                         .create(),
                 ).pipe(Effect.map((created) => created.json())),
         });

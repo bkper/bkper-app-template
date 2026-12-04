@@ -80,6 +80,7 @@ type TransactionChanges = { readonly [Field in keyof typeof transaction]?: (type
 
 interface EventChanges {
     readonly type?: string;
+    readonly book?: bkper.Book;
     readonly agent?: bkper.Agent;
     readonly data?: object;
 }
@@ -99,19 +100,56 @@ const checked = (changes: TransactionChanges = {}, event: EventChanges = {}) => 
 });
 
 describe("EventRoutes", () => {
-    it("creates a 20% draft from the checked transaction's source to its destination on its date", async () => {
+    it("drafts 20% from the checked transaction's source to its destination on its date, once per transaction", async () => {
         expect(await post(checked())).toEqual({
             status: 200,
-            body: { result: "Created draft: 20% of Original sale - 20.00" },
+            body: { result: "Draft: 20% of Original sale - 20.00" },
         });
         expect(created).toEqual([
-            { date: "2026-05-27", amount: 20, description: "20% of Original sale", from: SALES, to: BANK },
+            {
+                date: "2026-05-27",
+                amount: 20,
+                description: "20% of Original sale",
+                from: SALES,
+                to: BANK,
+                remoteId: "my-app-a81cb6bf-9540-4850-ae43-489ddc4779da",
+            },
         ]);
     });
 
+    it.each([
+        ["blank", " "],
+        ["missing", undefined],
+    ])("drafts 20% when the Book's draft_percentage is %s", async (_case, value) => {
+        const properties = value === undefined ? {} : { draft_percentage: value };
+        expect((await post(checked({}, { book: { ...BOOK, properties } }))).body).toEqual({
+            result: "Draft: 20% of Original sale - 20.00",
+        });
+    });
+
+    it("drafts the percentage set in the Book's draft_percentage", async () => {
+        const book = { ...BOOK, properties: { draft_percentage: "12.5" } };
+        expect((await post(checked({}, { book }))).body).toEqual({
+            result: "Draft: 12.5% of Original sale - 12.50",
+        });
+        expect(created).toMatchObject([{ amount: 12.5, description: "12.5% of Original sale" }]);
+    });
+
+    it.each(["abc", "0", "-5", "100.5", "Infinity"])(
+        "answers an error and drafts nothing when draft_percentage is %s",
+        async (value) => {
+            const book = { ...BOOK, properties: { draft_percentage: value } };
+            expect(await post(checked({}, { book }))).toEqual({
+                status: 200,
+                body: { error: "draft_percentage must be a number above 0 and up to 100" },
+            });
+            expect(created).toEqual([]);
+        },
+    );
+
     it("describes a transaction without description generically", async () => {
         expect((await post(checked({ description: "" }))).body).toEqual({
-            result: "Created draft: 20% of transaction - 20.00",
+            result: "Draft: 20% of transaction - 20.00",
         });
     });
 
@@ -121,6 +159,7 @@ describe("EventRoutes", () => {
         ["a zero amount", checked({ amount: "0" })],
         ["an amount that is not a number", checked({ amount: "abc" })],
         ["a missing date", checked({ date: undefined })],
+        ["a missing transaction id", checked({ id: undefined })],
         ["a missing source Account", checked({ creditAccount: undefined })],
         ["a missing destination Account", checked({ debitAccount: undefined })],
         ["a missing transaction", checked({}, { data: {} })],

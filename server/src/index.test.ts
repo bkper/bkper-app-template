@@ -4,12 +4,6 @@ import type { Env } from "../../env.d.ts";
 import worker from "./index.ts";
 
 const env: Env = {
-    KV: {
-        get: async () => null,
-        put: async () => undefined,
-        delete: async () => undefined,
-        list: async () => ({ keys: [], list_complete: true }),
-    },
     ASSETS: { fetch: async () => new Response("asset fallback") },
 };
 
@@ -79,7 +73,7 @@ describe("Worker", () => {
         });
 
         expect(response.status).toBe(200);
-        expect(await response.json()).toEqual({ result: "Created draft: 20% of Original sale - 20.00" });
+        expect(await response.json()).toEqual({ result: "Draft: 20% of Original sale - 20.00" });
         expect(bkperRequests).toHaveLength(1);
         const [request] = bkperRequests;
         expect(request?.url.startsWith("https://api.bkper.app/v5/books/book-1/transactions")).toBe(true);
@@ -91,6 +85,7 @@ describe("Worker", () => {
             description: "20% of Original sale",
             creditAccount: { id: "from-account", name: "Sales" },
             debitAccount: { id: "to-account", name: "Bank" },
+            remoteIds: ["my-app-tx-1"],
         });
     });
 });

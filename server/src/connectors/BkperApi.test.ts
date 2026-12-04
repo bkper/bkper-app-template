@@ -49,7 +49,7 @@ describe("BkperApi", () => {
         }).pipe(Effect.provide(BkperApi.layer)),
     );
 
-    it.effect("creates a draft, even in a Book that posts complete transactions, without forwarding a token", () =>
+    it.effect("creates a draft with its remote id, even in a Book that auto-posts, without forwarding a token", () =>
         Effect.gen(function* () {
             answer(200, { id: "draft-1" });
             const bkper = yield* BkperApi;
@@ -60,6 +60,7 @@ describe("BkperApi", () => {
                 description: "20% of Original sale",
                 from: { id: "from-account", name: "Sales" },
                 to: { id: "to-account", name: "Bank" },
+                remoteId: "my-app-tx-1",
             });
 
             const [request] = requests;
@@ -75,6 +76,7 @@ describe("BkperApi", () => {
                 description: "20% of Original sale",
                 creditAccount: { id: "from-account", name: "Sales" },
                 debitAccount: { id: "to-account", name: "Bank" },
+                remoteIds: ["my-app-tx-1"],
             });
         }).pipe(Effect.provide(BkperApi.layer)),
     );

@@ -69,6 +69,8 @@ Never loosen a lint rule, tsconfig flag, or test to get green. A lint exception 
 
 Think in resources, movements, and balances. Represent business reality with Accounts, Groups, Transactions, and properties before adding app storage. Prefer drafts that a person reviews and posts over posting movements automatically, and ignore events the app itself produced.
 
+Storage order: settings and meaning go in properties of Books, Accounts, Groups, and Transactions. `KV` holds only technical state, such as caches of outside data, deduplication, and outside-service tokens, keyed with the Book ID and used only after checking access to that Book. Use the `DB` service (D1) only when the app must query many records or keep a rule across several writes. Declaring a storage service is a deliberate change.
+
 Bkper payloads keep their canonical `bkper.*` types: bridge them with `Schema.declare` and the `x-typescript-type` annotation, as `shared/src/domain/BkperBook.ts` does; never recreate Bkper API interfaces. The bridge only types the payload, so request bodies still need concrete Schemas.
 
 ## API contract
@@ -162,16 +164,20 @@ A Bkper app on the single Worker platform model:
 
 - **Client**: Effect UI app where the signed-in user picks an accessible Book and sees its Accounts' balances, with Web Awesome controls.
 - **Server**: Effect Worker serving `AppApi` under `/api/v1/*`, `/openapi.json`, `/events`, and the client's static assets.
-- **Events**: Creates a 20% draft transaction on `TRANSACTION_CHECKED`.
+- **Events**: Creates a draft of the Book's `draft_percentage` (20% by default) on `TRANSACTION_CHECKED`.
+- **State**: No app storage: the setting lives in a Book property and retry safety in a Bkper remote id.
 
 ## Starter behavior and domain flow
 
 The starter demonstrates one balanced resource movement without changing balances until a person posts the resulting draft:
 
 1. Bkper sends a `TRANSACTION_CHECKED` event to `/events`.
-2. The handler ignores events produced by this app and events without a posted transaction, nonzero amount, date, source Account, and destination Account.
-3. The service calculates 20% of the checked amount and creates a draft moving that amount from the original source Account to the original destination Account on the same date.
-4. The draft remains available for human review and does not affect Book balances until posted.
+2. The handler ignores events produced by this app and events without a posted transaction, transaction id, nonzero amount, date, source Account, and destination Account.
+3. The handler reads the percentage from the event Book's `draft_percentage` property, a percent as people type it (`20`, `12.5`); missing or blank means 20. A value that is not a number above 0 and up to 100 creates nothing and answers the event with `error`, shown in the Book's activity.
+4. The service calculates that percentage of the checked amount and creates a draft moving it from the original source Account to the original destination Account on the same date, with the remote id `<app id>-<checked transaction id>`. Bkper keeps one transaction per remote id in a Book, so a repeated or replayed event returns the existing draft instead of creating another; the answer (`Draft: 20% of Sale - 20.00`) therefore does not claim a new one.
+5. The draft remains available for human review and does not affect Book balances until posted.
+
+`bkper.yaml` suggests `draft_percentage` through `propertiesSchema`. The app declares no storage service.
 
 The client lists the user's Books directly with `bkper-js` and loads the selected Book's balances from `GET /api/v1/books/{bookId}/balances`, which requires view permission. `?bookId=` in the URL selects a Book: standalone, each selection is a history entry; embedded in a Book, it only replaces the URL.
 
@@ -186,16 +192,20 @@ The client lists the user's Books directly with `bkper-js` and loads the selecte
 | OpenAPI contract | `GET /openapi.json` |
 | Checked transaction events | `POST /events` |
 | Static client | Worker fallback backed by the `ASSETS` binding |
-| Platform storage | `KV` service binding |
+| Draft percentage setting | Book property `draft_percentage` |
 
 ## Configuration
 
 ```yaml
+propertiesSchema:
+    book:
+        keys:
+            - draft_percentage
+
 deployment:
     server: server/src/index.ts
     client: client
-    services:
-        - KV
+    services: []
     secrets: []
     compatibility_date: "2026-01-28"
 ```

@@ -23,7 +23,7 @@ const recordingDrafts = () => {
 };
 
 describe("TransactionDrafts", () => {
-    it.effect("creates a draft of 20% between the same Accounts on the same date", () => {
+    it.effect("creates one draft of 20% between the same Accounts on the same date per transaction", () => {
         const { created, layer } = recordingDrafts();
         return Effect.gen(function* () {
             const drafts = yield* TransactionDrafts;
@@ -36,6 +36,7 @@ describe("TransactionDrafts", () => {
                 description: "Original sale",
                 from: SALES,
                 to: BANK,
+                transactionId: "tx-1",
             });
 
             assert.deepStrictEqual(draft, {
@@ -52,6 +53,7 @@ describe("TransactionDrafts", () => {
                         description: "20% of Original sale",
                         from: SALES,
                         to: BANK,
+                        remoteId: "my-app-tx-1",
                     },
                 },
             ]);
@@ -70,7 +72,8 @@ describe("TransactionDrafts", () => {
                 description: "Fee",
                 from: SALES,
                 to: BANK,
-                percentage: 0.125,
+                transactionId: "tx-1",
+                percentage: 12.5,
             });
 
             assert.deepStrictEqual(draft, { description: "12.5% of Fee", amount: 10, formattedAmount: "10" });
