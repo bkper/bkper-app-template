@@ -1,0 +1,152 @@
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { spawnSync } from "node:child_process";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { Schema } from "effect";
+import type { DummyRuleMap } from "oxlint";
+import config from "../oxlint.config.ts";
+
+type BoundaryRule = "no-restricted-imports" | "no-restricted-globals";
+
+const OXLINT = fileURLToPath(new URL("../node_modules/.bin/oxlint", import.meta.url));
+
+const LintReport = Schema.fromJsonString(
+    Schema.Struct({
+        diagnostics: Schema.Array(Schema.Struct({ code: Schema.String, filename: Schema.String })),
+    }),
+);
+
+const violations: ReadonlyArray<{ readonly rule: BoundaryRule; readonly path: string; readonly source: string }> = [
+    { rule: "no-restricted-imports", path: "shared/src/domain/UsesZod.ts", source: 'import "zod";' },
+    { rule: "no-restricted-imports", path: "shared/src/domain/UsesZod.test.ts", source: 'import "zod";' },
+    {
+        rule: "no-restricted-imports",
+        path: "shared/src/api/UsesClient.ts",
+        source: 'import "../../../client/src/routes.ts";',
+    },
+    { rule: "no-restricted-imports", path: "client/src/UsesServer.ts", source: 'import "../../server/src/routes.ts";' },
+    { rule: "no-restricted-imports", path: "server/src/UsesClient.ts", source: 'import "my-bkper-app-client/App";' },
+    { rule: "no-restricted-imports", path: "client/src/domain/UsesQuery.ts", source: 'import "#queries/ListBooks";' },
+    {
+        rule: "no-restricted-imports",
+        path: "client/src/components/UsesPage.ts",
+        source: 'import "../pages/BooksPage.ts";',
+    },
+    { rule: "no-restricted-imports", path: "client/src/pages/OtherPage.ts", source: 'import "./BooksPage.ts";' },
+    {
+        rule: "no-restricted-imports",
+        path: "client/src/components/UsesWebAwesome.ts",
+        source: 'import "@awesome.me/webawesome/dist/components/button/button.js";',
+    },
+    { rule: "no-restricted-imports", path: "client/src/queries/UsesBkperJs.ts", source: 'import "bkper-js";' },
+    {
+        rule: "no-restricted-imports",
+        path: "client/src/connectors/UsesWebAuth.ts",
+        source: 'import "@bkper/web-auth";',
+    },
+    { rule: "no-restricted-imports", path: "server/src/services/UsesBkperJs.ts", source: 'import "bkper-js";' },
+    {
+        rule: "no-restricted-globals",
+        path: "client/src/queries/Fetches.ts",
+        source: 'export const ping = () => fetch("/api/v1/ping");',
+    },
+    {
+        rule: "no-restricted-globals",
+        path: "server/src/services/Fetches.ts",
+        source: 'export const ping = () => globalThis.fetch("https://example.com");',
+    },
+    {
+        rule: "no-restricted-globals",
+        path: "client/src/pages/ReadsLocation.ts",
+        source: "export const href = () => window.location.href;",
+    },
+    {
+        rule: "no-restricted-globals",
+        path: "client/src/connectors/ReadsOrigin.ts",
+        source: "export const origin = () => window.location.origin;",
+    },
+    {
+        rule: "no-restricted-globals",
+        path: "client/src/GoesBack.ts",
+        source: "export const back = () => history.back();",
+    },
+    {
+        rule: "no-restricted-globals",
+        path: "server/src/services/Logs.ts",
+        source: 'export const log = () => console.log("checked");',
+    },
+];
+
+const allowed = {
+    "shared/src/api/AppApi.ts": 'import "effect";\nimport "effect/http-api";\nimport "../domain/BookBalances.ts";',
+    "shared/src/api/AppApi.test.ts": 'import "@effect/vitest";\nimport "./AppApi.ts";',
+    "client/src/domain/LoadFailed.ts": 'import "effect";\nimport "./UserProfile.ts";',
+    "client/src/pages/BooksPage.ts": [
+        'import "#components/Panel";',
+        'import "#queries/ListBooks";',
+        'import "../connectors/Auth.ts";',
+        'import "../kit/web-awesome.ts";',
+        'import "my-bkper-app-shared/domain/BalanceSummary";',
+    ].join("\n"),
+    "client/src/pages/BooksPage.scene.test.ts": 'import "./BooksPage.ts";',
+    "client/src/kit/web-awesome.ts": 'import "@awesome.me/webawesome/dist/components/button/button.js";',
+    "client/src/connectors/BkperApi.ts": 'import "bkper-js";\nexport const get = () => fetch("https://example.com");',
+    "client/src/connectors/Auth.ts": 'import "@bkper/web-auth";\nexport const origin = () => window.location.origin;',
+    "client/src/routes.test.ts": "const history = { back: () => 1 };\nexport const back = () => history.back();",
+    "server/src/connectors/BkperApi.ts": 'import "bkper-js";\nexport const get = () => fetch("https://example.com");',
+} satisfies Record<string, string>;
+
+const boundaryRules = (rules: DummyRuleMap | undefined): DummyRuleMap => {
+    const picked: DummyRuleMap = {};
+    const imports = rules?.["no-restricted-imports"];
+    if (imports !== undefined) {
+        picked["no-restricted-imports"] = imports;
+    }
+    const globals = rules?.["no-restricted-globals"];
+    if (globals !== undefined) {
+        picked["no-restricted-globals"] = globals;
+    }
+    return picked;
+};
+
+const boundariesOnly = {
+    categories: { correctness: "off" },
+    rules: boundaryRules(config.rules),
+    overrides: (config.overrides ?? []).flatMap((override) => {
+        const rules = boundaryRules(override.rules);
+        return Object.keys(rules).length === 0 ? [] : [{ ...override, rules }];
+    }),
+};
+
+let root = "";
+const codesByFile = new Map<string, Array<string>>();
+
+beforeAll(async () => {
+    root = await mkdtemp(join(tmpdir(), "bkper-oxlint-boundaries-"));
+    const files = { ...allowed, ...Object.fromEntries(violations.map(({ path, source }) => [path, source])) };
+    for (const [path, source] of Object.entries({ ...files, ".oxlintrc.json": JSON.stringify(boundariesOnly) })) {
+        await mkdir(dirname(join(root, path)), { recursive: true });
+        await writeFile(join(root, path), `${source}\n`);
+    }
+
+    const result = spawnSync(OXLINT, ["-c", ".oxlintrc.json", "-f", "json", "."], { cwd: root, encoding: "utf8" });
+    for (const { code, filename } of Schema.decodeSync(LintReport)(result.stdout).diagnostics) {
+        codesByFile.set(filename, [...(codesByFile.get(filename) ?? []), code]);
+    }
+});
+
+afterAll(async () => {
+    await rm(root, { recursive: true, force: true });
+});
+
+describe("oxlint boundaries", () => {
+    it.each(violations)("$rule rejects $path", ({ rule, path }) => {
+        expect(codesByFile.get(path)).toEqual([`eslint(${rule})`]);
+    });
+
+    it.each(Object.keys(allowed))("allows %s", (path) => {
+        expect(codesByFile.get(path)).toBeUndefined();
+    });
+});
