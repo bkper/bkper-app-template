@@ -69,7 +69,7 @@ Never loosen a lint rule, tsconfig flag, or test to get green. A lint exception 
 
 Think in resources, movements, and balances. Represent business reality with Accounts, Groups, Transactions, and properties before adding app storage. Prefer drafts that a person reviews and posts over posting movements automatically, and ignore events the app itself produced.
 
-Storage order: settings and meaning go in properties of Books, Accounts, Groups, and Transactions. `KV` holds only technical state, such as caches of outside data, deduplication, and outside-service tokens, keyed with the Book ID and used only after checking access to that Book. Use the `DB` service (D1) only when the app must query many records or keep a rule across several writes. Declaring a storage service is a deliberate change.
+Storage order: settings and meaning go in properties of Books, Accounts, Groups, and Transactions. `KV` holds only technical state, such as caches of outside data and deduplication, keyed with the Book ID and used only after checking access to that Book. Credentials for outside services are secrets (`bkper app secrets put`), never app data. Use the `DB` service (D1) only when the app must query many records or keep a rule across several writes. Declaring a storage service is a deliberate change.
 
 Bkper payloads keep their canonical `bkper.*` types: bridge them with `Schema.declare` and the `x-typescript-type` annotation, as `shared/src/domain/BkperBook.ts` does; never recreate Bkper API interfaces. The bridge only types the payload, so request bodies still need concrete Schemas.
 
