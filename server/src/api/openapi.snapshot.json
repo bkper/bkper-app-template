@@ -5,10 +5,12 @@
         "tags": [
           "API"
         ],
-        "summary": "Ping app API",
+        "operationId": "v1.ping",
+        "parameters": [],
+        "security": [],
         "responses": {
           "200": {
-            "description": "API is reachable",
+            "description": "PingResponse",
             "content": {
               "application/json": {
                 "schema": {
@@ -16,8 +18,29 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
-        }
+        },
+        "summary": "Ping app API"
       }
     },
     "/api/v1/books/{bookId}/balances": {
@@ -25,24 +48,26 @@
         "tags": [
           "API"
         ],
-        "summary": "Get book account balances",
+        "operationId": "v1.getBookBalances",
         "parameters": [
           {
+            "name": "bookId",
+            "in": "path",
             "schema": {
               "type": "string",
               "minLength": 1,
-              "example": "book_123",
-              "description": "Bkper book ID"
+              "description": "Bkper book ID",
+              "examples": [
+                "book_123"
+              ]
             },
-            "required": true,
-            "description": "Bkper book ID",
-            "name": "bookId",
-            "in": "path"
+            "required": true
           }
         ],
+        "security": [],
         "responses": {
           "200": {
-            "description": "Book account balances",
+            "description": "BookBalancesResponse",
             "content": {
               "application/json": {
                 "schema": {
@@ -81,6 +106,16 @@
               }
             }
           },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "500": {
             "description": "Unexpected API error",
             "content": {
@@ -92,7 +127,7 @@
             }
           },
           "default": {
-            "description": "Bkper API error",
+            "description": "Bkper API error with another status",
             "content": {
               "application/json": {
                 "schema": {
@@ -101,27 +136,50 @@
               }
             }
           }
-        }
+        },
+        "summary": "Get book account balances"
       }
     }
   },
   "schemas": {
-    "PingResponse": {
+    "ErrorResponse": {
       "type": "object",
       "properties": {
-        "ok": {
+        "success": {
           "type": "boolean",
-          "example": true
+          "enum": [
+            false
+          ]
         },
-        "source": {
-          "type": "string",
-          "example": "my-app"
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "minLength": 1,
+              "examples": [
+                "INTERNAL_ERROR"
+              ]
+            },
+            "message": {
+              "type": "string",
+              "examples": [
+                "An unexpected error occurred"
+              ]
+            }
+          },
+          "required": [
+            "code",
+            "message"
+          ],
+          "additionalProperties": false
         }
       },
       "required": [
-        "ok",
-        "source"
-      ]
+        "success",
+        "error"
+      ],
+      "additionalProperties": false
     },
     "BookBalancesResponse": {
       "type": "object",
@@ -139,62 +197,51 @@
       "required": [
         "book",
         "balances"
-      ]
-    },
-    "Book": {
-      "type": "object",
-      "additionalProperties": true,
-      "x-typescript-type": "bkper.Book"
+      ],
+      "additionalProperties": false
     },
     "BalanceSummary": {
       "type": "object",
       "properties": {
         "name": {
           "type": "string",
-          "example": "Cash"
+          "examples": [
+            "Cash"
+          ]
         },
         "cumulativeBalanceText": {
           "type": "string",
-          "example": "1,234.56"
+          "examples": [
+            "1,234.56"
+          ]
         }
       },
       "required": [
         "name",
         "cumulativeBalanceText"
-      ]
+      ],
+      "additionalProperties": false
     },
-    "ErrorResponse": {
+    "Book": {
+      "type": "object",
+      "x-typescript-type": "bkper.Book"
+    },
+    "PingResponse": {
       "type": "object",
       "properties": {
-        "success": {
-          "type": "boolean",
-          "enum": [
-            false
-          ]
+        "ok": {
+          "type": "boolean"
         },
-        "error": {
-          "type": "object",
-          "properties": {
-            "code": {
-              "type": "string",
-              "minLength": 1,
-              "example": "INTERNAL_ERROR"
-            },
-            "message": {
-              "type": "string",
-              "example": "An unexpected error occurred"
-            }
-          },
-          "required": [
-            "code",
-            "message"
-          ]
+        "source": {
+          "type": "string",
+          "description": "The app's id"
         }
       },
       "required": [
-        "success",
-        "error"
-      ]
+        "ok",
+        "source"
+      ],
+      "additionalProperties": false
     }
   }
 }

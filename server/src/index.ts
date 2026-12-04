@@ -1,59 +1,12 @@
-import { OpenAPIHono } from "@hono/zod-openapi";
-import { BkperError } from "bkper-js";
-import { HTTPException } from "hono/http-exception";
-import { logger } from "hono/logger";
-import { prettyJSON } from "hono/pretty-json";
-import { buildApiError } from "./api/errors.js";
-import { registerApiRoutes } from "./api/routes.js";
-import { registerEventRoutes } from "./events/routes.js";
-import { appContextMiddleware, createAppContext } from "./app-context.js";
-import type { AppContextFactory, AppEnv } from "./app-context.js";
+import { Context, Layer } from "effect";
+import { HttpRouter } from "effect/http";
+import type { Env } from "../../env.d.ts";
+import { BkperApi } from "./connectors/BkperApi.ts";
+import { AppRoutes } from "./routes.ts";
+import { WorkerEnv } from "./WorkerEnv.ts";
 
-export function createApp(createContext: AppContextFactory = createAppContext) {
-    const app = new OpenAPIHono<AppEnv>({
-        defaultHook: (result, c) => {
-            if (result.success) {
-                return undefined;
-            }
-            const message = result.error.issues[0]?.message ?? "Invalid request";
-            return c.json(buildApiError("INVALID_REQUEST", message), 400);
-        },
-    });
+const { handler } = HttpRouter.toWebHandler(AppRoutes.pipe(Layer.provide(BkperApi.layer)));
 
-    app.use(logger());
-    app.use(prettyJSON());
-
-    app.onError((err, c) => {
-        if (c.req.path.startsWith("/api/")) {
-            if (err instanceof HTTPException) {
-                return c.json(buildApiError(String(err.status), err.message), err.status);
-            }
-            if (err instanceof BkperError && err.code >= 400 && err.code <= 599) {
-                return Response.json(buildApiError(String(err.code), err.message), {
-                    status: err.code,
-                });
-            }
-            console.error(err);
-            return c.json(buildApiError("INTERNAL_ERROR", "An unexpected error occurred"), 500);
-        }
-        console.error(err);
-        return c.json({ error: err.message }, 500);
-    });
-
-    app.get("/health", (c) => c.json({ status: "ok" }));
-
-    app.use("/api/*", appContextMiddleware(createContext));
-    app.use("/events", appContextMiddleware(createContext));
-
-    registerApiRoutes(app);
-    registerEventRoutes(app);
-
-    app.get("*", (c) => c.env.ASSETS.fetch(c.req.raw));
-
-    return app;
-}
-
-const app = createApp();
-
-export default app;
-export { buildApiError };
+export default {
+    fetch: (request: Request, env: Env): Promise<Response> => handler(request, Context.make(WorkerEnv, env)),
+};

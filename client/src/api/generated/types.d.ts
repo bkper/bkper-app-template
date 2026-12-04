@@ -13,26 +13,7 @@ export interface paths {
             cookie?: never;
         };
         /** Ping app API */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description API is reachable */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["PingResponse"];
-                    };
-                };
-            };
-        };
+        get: operations["v1.ping"];
         put?: never;
         post?: never;
         delete?: never;
@@ -49,74 +30,7 @@ export interface paths {
             cookie?: never;
         };
         /** Get book account balances */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    /** @description Bkper book ID */
-                    bookId: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Book account balances */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["BookBalancesResponse"];
-                    };
-                };
-                /** @description Invalid request */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ErrorResponse"];
-                    };
-                };
-                /** @description Authentication failed */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ErrorResponse"];
-                    };
-                };
-                /** @description Permission denied */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ErrorResponse"];
-                    };
-                };
-                /** @description Unexpected API error */
-                500: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ErrorResponse"];
-                    };
-                };
-                /** @description Bkper API error */
-                default: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ErrorResponse"];
-                    };
-                };
-            };
-        };
+        get: operations["v1.getBookBalances"];
         put?: never;
         post?: never;
         delete?: never;
@@ -129,23 +43,6 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        PingResponse: {
-            /** @example true */
-            ok: boolean;
-            /** @example my-app */
-            source: string;
-        };
-        BookBalancesResponse: {
-            book: components["schemas"]["Book"];
-            balances: components["schemas"]["BalanceSummary"][];
-        };
-        Book: bkper.Book;
-        BalanceSummary: {
-            /** @example Cash */
-            name: string;
-            /** @example 1,234.56 */
-            cumulativeBalanceText: string;
-        };
         ErrorResponse: {
             /** @enum {boolean} */
             success: false;
@@ -156,6 +53,22 @@ export interface components {
                 message: string;
             };
         };
+        BookBalancesResponse: {
+            book: components["schemas"]["Book"];
+            balances: components["schemas"]["BalanceSummary"][];
+        };
+        BalanceSummary: {
+            /** @example Cash */
+            name: string;
+            /** @example 1,234.56 */
+            cumulativeBalanceText: string;
+        };
+        Book: bkper.Book;
+        PingResponse: {
+            ok: boolean;
+            /** @description The app's id */
+            source: string;
+        };
     };
     responses: never;
     parameters: never;
@@ -163,10 +76,125 @@ export interface components {
     headers: never;
     pathItems: never;
 }
-export type PingResponse = components['schemas']['PingResponse'];
-export type BookBalancesResponse = components['schemas']['BookBalancesResponse'];
-export type Book = components['schemas']['Book'];
-export type BalanceSummary = components['schemas']['BalanceSummary'];
 export type ErrorResponse = components['schemas']['ErrorResponse'];
+export type BookBalancesResponse = components['schemas']['BookBalancesResponse'];
+export type BalanceSummary = components['schemas']['BalanceSummary'];
+export type Book = components['schemas']['Book'];
+export type PingResponse = components['schemas']['PingResponse'];
 export type $defs = Record<string, never>;
-export type operations = Record<string, never>;
+export interface operations {
+    "v1.ping": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description PingResponse */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PingResponse"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected API error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    "v1.getBookBalances": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bookId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description BookBalancesResponse */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookBalancesResponse"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authentication failed */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Permission denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected API error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Bkper API error with another status */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+}

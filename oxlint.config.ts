@@ -24,10 +24,5 @@ export default defineConfig({
             files: ["scripts/**"],
             rules: { "no-console": "off" },
         },
-        {
-            // Hono reports an unexpected error only through the Worker's console, its log.
-            files: ["server/src/index.ts", "server/src/events/routes.ts"],
-            rules: { "no-console": "off" },
-        },
     ],
 });

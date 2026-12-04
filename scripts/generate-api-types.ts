@@ -1,13 +1,11 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import openapiTS, { astToString } from "openapi-typescript";
 import ts from "typescript";
-import app from "../server/src/index";
-import { openApiDocumentConfig } from "../server/src/api/openapi";
+import { openApiDocument } from "../server/src/api/ApiRoutes.ts";
 
 const outputUrl = new URL("../client/src/api/generated/types.d.ts", import.meta.url);
 
-const document = app.getOpenAPIDocument(openApiDocumentConfig);
-const ast = await openapiTS(JSON.stringify(document), {
+const ast = await openapiTS(JSON.stringify(openApiDocument), {
     rootTypes: true,
     rootTypesNoSchemaPrefix: true,
     inject: "import '@bkper/bkper-api-types';",

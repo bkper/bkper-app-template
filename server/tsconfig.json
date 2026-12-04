@@ -2,8 +2,7 @@
     "extends": "../tsconfig.base.json",
     "compilerOptions": {
         "lib": ["es2024", "webworker"],
-        "types": ["@bkper/bkper-api-types"],
-        "resolveJsonModule": true
+        "types": ["@bkper/bkper-api-types"]
     },
-    "include": ["src", "test", "../env.d.ts"]
+    "include": ["src", "*.ts", "../env.d.ts"]
 }
