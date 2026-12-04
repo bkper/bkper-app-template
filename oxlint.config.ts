@@ -184,6 +184,10 @@ export default defineConfig({
         // `effect/http`, `effect/http-api`, `effect/ui` and `effect/reactivity` are used on purpose, though Effect marks
         // them unstable.
         "effecttsgo/unstable-api-usage": "off",
+        // Each awaited request waits for the one before it. oxlint's message says to collect the promises and run them in
+        // parallel with Promise.all; in Effect code, batch requests or pass `concurrency` to Effect.forEach or Effect.all.
+        // A loop that must stay sequential, such as cursor pagination, disables the rule on that line with its reason.
+        "no-await-in-loop": "error",
     },
     overrides: [
         {

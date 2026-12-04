@@ -48,18 +48,16 @@ function resolveWebAwesomePackageRoot(projectRoot: string): string {
 }
 
 async function assertOfficialSkillsExist(packageRoot: string): Promise<void> {
-    const missingSkills: Array<string> = [];
-
-    for (const skillName of WEB_AWESOME_SKILLS) {
-        const skillPath = join(packageRoot, "dist/skills", skillName);
-        const skillReadmePath = join(skillPath, "SKILL.md");
-
-        try {
-            await access(skillReadmePath);
-        } catch {
-            missingSkills.push(skillPath);
-        }
-    }
+    const skillPaths = WEB_AWESOME_SKILLS.map((skillName) => join(packageRoot, "dist/skills", skillName));
+    const found = await Promise.all(
+        skillPaths.map((skillPath) =>
+            access(join(skillPath, "SKILL.md")).then(
+                () => true,
+                () => false,
+            ),
+        ),
+    );
+    const missingSkills = skillPaths.filter((_, index) => !found[index]);
 
     if (missingSkills.length > 0) {
         throw new Error(
@@ -88,14 +86,20 @@ export async function syncAgentSkills(options: SyncAgentSkillsOptions = {}): Pro
 
     await assertOfficialSkillsExist(resolvedPackageRoot);
 
-    for (const skillName of WEB_AWESOME_SKILLS) {
-        const sourcePath = join(resolvedPackageRoot, "dist/skills", skillName);
-        const targetPath = join(projectRoot, ".agents/skills", skillName);
+    const synced = await Promise.all(
+        WEB_AWESOME_SKILLS.map(async (skillName) => {
+            const sourcePath = join(resolvedPackageRoot, "dist/skills", skillName);
+            const targetPath = join(projectRoot, ".agents/skills", skillName);
 
-        await rm(targetPath, { recursive: true, force: true });
-        await cp(sourcePath, targetPath, { recursive: true });
+            await rm(targetPath, { recursive: true, force: true });
+            await cp(sourcePath, targetPath, { recursive: true });
 
-        logger(`Synced ${sourcePath} -> ${targetPath}`);
+            return `Synced ${sourcePath} -> ${targetPath}`;
+        }),
+    );
+
+    for (const message of synced) {
+        logger(message);
     }
 }
 

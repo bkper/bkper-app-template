@@ -8,7 +8,7 @@ import { Schema } from "effect";
 import type { DummyRuleMap } from "oxlint";
 import config from "../oxlint.config.ts";
 
-type BoundaryRule = "no-restricted-imports" | "no-restricted-globals";
+type BoundaryRule = "no-restricted-imports" | "no-restricted-globals" | "no-await-in-loop";
 
 const OXLINT = fileURLToPath(new URL("../node_modules/.bin/oxlint", import.meta.url));
 
@@ -77,6 +77,19 @@ const violations: ReadonlyArray<{ readonly rule: BoundaryRule; readonly path: st
         path: "server/src/services/Logs.ts",
         source: 'export const log = () => console.log("checked");',
     },
+    ...["client/src/queries", "server/src/services", "shared/src/domain", "scripts"].map((folder) => ({
+        rule: "no-await-in-loop" as const,
+        path: `${folder}/AwaitsInLoop.ts`,
+        source: [
+            "export const loadAll = async (load: (id: string) => Promise<string>, ids: Array<string>) => {",
+            "    const loaded: Array<string> = [];",
+            "    for (const id of ids) {",
+            "        loaded.push(await load(id));",
+            "    }",
+            "    return loaded;",
+            "};",
+        ].join("\n"),
+    })),
 ];
 
 const allowed = {
@@ -108,6 +121,10 @@ const boundaryRules = (rules: DummyRuleMap | undefined): DummyRuleMap => {
     if (globals !== undefined) {
         picked["no-restricted-globals"] = globals;
     }
+    const awaitInLoop = rules?.["no-await-in-loop"];
+    if (awaitInLoop !== undefined) {
+        picked["no-await-in-loop"] = awaitInLoop;
+    }
     return picked;
 };
 
@@ -126,10 +143,12 @@ const codesByFile = new Map<string, Array<string>>();
 beforeAll(async () => {
     root = await mkdtemp(join(tmpdir(), "bkper-oxlint-boundaries-"));
     const files = { ...allowed, ...Object.fromEntries(violations.map(({ path, source }) => [path, source])) };
-    for (const [path, source] of Object.entries({ ...files, ".oxlintrc.json": JSON.stringify(boundariesOnly) })) {
-        await mkdir(dirname(join(root, path)), { recursive: true });
-        await writeFile(join(root, path), `${source}\n`);
-    }
+    await Promise.all(
+        Object.entries({ ...files, ".oxlintrc.json": JSON.stringify(boundariesOnly) }).map(async ([path, source]) => {
+            await mkdir(dirname(join(root, path)), { recursive: true });
+            await writeFile(join(root, path), `${source}\n`);
+        }),
+    );
 
     const result = spawnSync(OXLINT, ["-c", ".oxlintrc.json", "-f", "json", "."], { cwd: root, encoding: "utf8" });
     for (const { code, filename } of Schema.decodeSync(LintReport)(result.stdout).diagnostics) {

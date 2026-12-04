@@ -64,16 +64,13 @@ function missingSkillMessage(relativePath: string): string {
 }
 
 async function checkSyncedSkills(projectRoot: string): Promise<Array<string>> {
-    const failures: Array<string> = [];
+    const failures = await Promise.all(
+        REQUIRED_SKILL_FILES.map(async (relativePath) =>
+            (await readTextFile(projectRoot, relativePath)) === undefined ? [missingSkillMessage(relativePath)] : [],
+        ),
+    );
 
-    for (const relativePath of REQUIRED_SKILL_FILES) {
-        const contents = await readTextFile(projectRoot, relativePath);
-        if (contents === undefined) {
-            failures.push(missingSkillMessage(relativePath));
-        }
-    }
-
-    return failures;
+    return failures.flat();
 }
 
 async function checkStyleImports(projectRoot: string): Promise<Array<string>> {

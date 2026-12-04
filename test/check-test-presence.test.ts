@@ -13,11 +13,13 @@ const FAKE = "export const FakeAuth = Layer.succeed(Auth, Auth.of({}));\n";
 const tempRoots: Array<string> = [];
 
 async function writeFixture(root: string, files: Record<string, string>): Promise<void> {
-    for (const [path, contents] of Object.entries(files)) {
-        const filePath = join(root, path);
-        await mkdir(dirname(filePath), { recursive: true });
-        await writeFile(filePath, contents);
-    }
+    await Promise.all(
+        Object.entries(files).map(async ([path, contents]) => {
+            const filePath = join(root, path);
+            await mkdir(dirname(filePath), { recursive: true });
+            await writeFile(filePath, contents);
+        }),
+    );
 }
 
 async function createProject(files: Record<string, string>): Promise<string> {

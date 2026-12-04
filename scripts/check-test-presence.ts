@@ -67,8 +67,13 @@ export async function checkTestPresence(projectRootInput?: string | URL): Promis
     const failures: Array<string> = [];
     let checked = 0;
 
-    for (const module of files.filter((file) => file.endsWith(".ts") && !isTest(file))) {
-        const source = await readFile(module, "utf8");
+    const modules = await Promise.all(
+        files
+            .filter((file) => file.endsWith(".ts") && !isTest(file))
+            .map(async (module) => ({ module, source: await readFile(module, "utf8") })),
+    );
+
+    for (const { module, source } of modules) {
         for (const unit of UNITS.filter(({ defines }) => defines.test(source))) {
             checked += 1;
             if (!hasTest(module, unit.testKinds, fileSet)) {
