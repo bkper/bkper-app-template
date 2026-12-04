@@ -174,7 +174,7 @@ The starter demonstrates one balanced resource movement without changing balance
 1. Bkper sends a `TRANSACTION_CHECKED` event to `/events`.
 2. The handler ignores events produced by this app and events without a posted transaction, transaction id, nonzero amount, date, source Account, and destination Account.
 3. The handler reads the percentage from the event Book's `draft_percentage` property, a percent as people type it (`20`, `12.5`); missing or blank means 20. A value that is not a number above 0 and up to 100 creates nothing and answers the event with `error`, shown in the Book's activity.
-4. The service calculates that percentage of the checked amount and creates a draft moving it from the original source Account to the original destination Account on the same date, with the remote id `<app id>-<checked transaction id>`. Bkper keeps one transaction per remote id in a Book, so a repeated or replayed event returns the existing draft instead of creating another; the answer (`Draft: 20% of Sale - 20.00`) therefore does not claim a new one.
+4. The service calculates that percentage of the checked amount and creates a draft moving it from the original source Account to the original destination Account on the same date, with the remote id `<app id>-<checked transaction id>`. Bkper keeps one transaction per remote id in a Book, so a repeated or replayed event returns the existing draft instead of creating another, and the answer (`Draft: 20% of Sale - 20.00`) reports the draft Bkper returned.
 5. The draft remains available for human review and does not affect Book balances until posted.
 
 `bkper.yaml` suggests `draft_percentage` through `propertiesSchema`. The app declares no storage service.

@@ -56,7 +56,7 @@ export class TransactionDrafts extends Context.Service<
                 const amount = (input.amount * percentage) / 100;
                 const description = `${formatPercentage(percentage)} of ${input.description}`;
 
-                yield* bkper.createDraft(input.book, {
+                const created = yield* bkper.createDraft(input.book, {
                     date: input.date,
                     amount,
                     description,
@@ -65,10 +65,11 @@ export class TransactionDrafts extends Context.Service<
                     remoteId: draftRemoteId(input.transactionId),
                 });
 
+                const draftAmount = created.amount === undefined ? amount : Number(created.amount);
                 return {
-                    description,
-                    amount,
-                    formattedAmount: amount.toFixed(input.book.fractionDigits ?? DEFAULT_FRACTION_DIGITS),
+                    description: created.description ?? description,
+                    amount: draftAmount,
+                    formattedAmount: draftAmount.toFixed(input.book.fractionDigits ?? DEFAULT_FRACTION_DIGITS),
                 };
             });
 

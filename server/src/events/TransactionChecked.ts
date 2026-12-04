@@ -34,7 +34,7 @@ const decodeDraftPercentage = Schema.decodeUnknownOption(DraftPercentage);
 const SKIPPED: EventResult = { result: false };
 
 const INVALID_DRAFT_PERCENTAGE: EventResult = {
-    error: `${DRAFT_PERCENTAGE_PROPERTY} must be a number above 0 and up to 100`,
+    error: `${DRAFT_PERCENTAGE_PROPERTY} must be a number above 0 and up to 100, such as 20 or 12.5`,
 };
 
 /**

@@ -60,6 +60,40 @@ describe("TransactionDrafts", () => {
         }).pipe(Effect.provide(layer));
     });
 
+    it.effect("reports the draft Bkper already has for the transaction", () =>
+        Effect.gen(function* () {
+            const drafts = yield* TransactionDrafts;
+
+            const draft = yield* drafts.createPercentageDraft({
+                book: { id: "book-1", fractionDigits: 2 },
+                date: "2026-05-27",
+                amount: 100,
+                description: "Original sale",
+                from: SALES,
+                to: BANK,
+                transactionId: "tx-1",
+                percentage: 12.5,
+            });
+
+            assert.deepStrictEqual(draft, {
+                description: "20% of Original sale",
+                amount: 20,
+                formattedAmount: "20.00",
+            });
+        }).pipe(
+            Effect.provide(
+                TransactionDrafts.layer.pipe(
+                    Layer.provide(
+                        FakeBkperApi({
+                            createDraft: () =>
+                                Effect.succeed({ id: "draft-1", description: "20% of Original sale", amount: "20" }),
+                        }),
+                    ),
+                ),
+            ),
+        ),
+    );
+
     it.effect("formats a fractional percentage and the Book's fraction digits", () => {
         const { layer } = recordingDrafts();
         return Effect.gen(function* () {

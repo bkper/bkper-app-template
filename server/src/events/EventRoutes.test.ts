@@ -141,7 +141,7 @@ describe("EventRoutes", () => {
             const book = { ...BOOK, properties: { draft_percentage: value } };
             expect(await post(checked({}, { book }))).toEqual({
                 status: 200,
-                body: { error: "draft_percentage must be a number above 0 and up to 100" },
+                body: { error: "draft_percentage must be a number above 0 and up to 100, such as 20 or 12.5" },
             });
             expect(created).toEqual([]);
         },
