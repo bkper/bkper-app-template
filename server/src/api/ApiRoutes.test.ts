@@ -1,6 +1,7 @@
 import { afterAll, describe, expect, it } from "@effect/vitest";
 import { Cause, Effect, Layer, Logger } from "effect";
 import { HttpRouter, HttpServer } from "effect/http";
+import { APP_ID } from "../appId.ts";
 import { BkperRequestError } from "../connectors/BkperApi.ts";
 import { FakeBkperApi } from "../connectors/FakeBkperApi.ts";
 import { ApiRoutes, openApiDocument } from "./ApiRoutes.ts";
@@ -47,8 +48,8 @@ describe("ApiRoutes", () => {
             "x-typescript-type": "bkper.Book",
         });
         expect(openApiDocument.servers?.map((server) => server.url)).toEqual([
-            "https://my-app.bkper.app",
-            "https://my-app-preview.bkper.app",
+            `https://${APP_ID}.bkper.app`,
+            `https://${APP_ID}-preview.bkper.app`,
             "http://localhost:8787",
         ]);
     });
