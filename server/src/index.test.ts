@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from "@effect/vitest";
 import { vi } from "vitest";
 import type { Env } from "../../env.d.ts";
 import worker from "./index.ts";
+import { APP_ID } from "./appId.ts";
 
 const env: Env = {
     ASSETS: { fetch: async () => new Response("asset fallback") },
@@ -85,7 +86,7 @@ describe("Worker", () => {
             description: "20% of Original sale",
             creditAccount: { id: "from-account", name: "Sales" },
             debitAccount: { id: "to-account", name: "Bank" },
-            remoteIds: ["my-app-tx-1"],
+            remoteIds: [`${APP_ID}-tx-1`],
         });
     });
 });

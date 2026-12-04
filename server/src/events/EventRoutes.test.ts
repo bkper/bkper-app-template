@@ -5,6 +5,7 @@ import { BkperRequestError } from "../connectors/BkperApi.ts";
 import type { NewTransaction } from "../connectors/BkperApi.ts";
 import { FakeBkperApi } from "../connectors/FakeBkperApi.ts";
 import { EventRoutes } from "./EventRoutes.ts";
+import { APP_ID } from "../appId.ts";
 
 const BOOK: bkper.Book = {
     id: "book-1",
@@ -112,7 +113,7 @@ describe("EventRoutes", () => {
                 description: "20% of Original sale",
                 from: SALES,
                 to: BANK,
-                remoteId: "my-app-a81cb6bf-9540-4850-ae43-489ddc4779da",
+                remoteId: `${APP_ID}-a81cb6bf-9540-4850-ae43-489ddc4779da`,
             },
         ]);
     });
@@ -154,7 +155,7 @@ describe("EventRoutes", () => {
     });
 
     it.each([
-        ["the app's own change", checked({}, { agent: { id: "my-app" } })],
+        ["the app's own change", checked({}, { agent: { id: APP_ID } })],
         ["an unposted transaction", checked({ posted: false })],
         ["a zero amount", checked({ amount: "0" })],
         ["an amount that is not a number", checked({ amount: "abc" })],

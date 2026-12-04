@@ -8,6 +8,7 @@ import { FakeBkperApi } from "../connectors/FakeBkperApi.ts";
 import { Balances } from "../services/Balances.ts";
 import { ApiSchemaErrorsLayer } from "./ApiSchemaErrors.ts";
 import { ApiV1Handlers } from "./ApiV1Handlers.ts";
+import { APP_ID } from "../appId.ts";
 
 const BALANCES = [
     { name: "Bank", cumulativeBalanceText: "123.45" },
@@ -41,7 +42,7 @@ describe("ApiV1Handlers", () => {
     it.effect("pings without calling Bkper", () =>
         Effect.gen(function* () {
             const { v1 } = yield* client;
-            assert.deepStrictEqual(yield* v1.ping(), { ok: true, source: "my-app" });
+            assert.deepStrictEqual(yield* v1.ping(), { ok: true, source: APP_ID });
         }).pipe(Effect.provide(TestHandlers)),
     );
 

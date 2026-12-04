@@ -3,6 +3,7 @@ import { Effect, Layer } from "effect";
 import type { NewTransaction } from "../connectors/BkperApi.ts";
 import { FakeBkperApi } from "../connectors/FakeBkperApi.ts";
 import { TransactionDrafts } from "./TransactionDrafts.ts";
+import { APP_ID } from "../appId.ts";
 
 const SALES: bkper.Account = { id: "from-account", name: "Sales" };
 const BANK: bkper.Account = { id: "to-account", name: "Bank" };
@@ -53,7 +54,7 @@ describe("TransactionDrafts", () => {
                         description: "20% of Original sale",
                         from: SALES,
                         to: BANK,
-                        remoteId: "my-app-tx-1",
+                        remoteId: `${APP_ID}-tx-1`,
                     },
                 },
             ]);
