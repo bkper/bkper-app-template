@@ -12,7 +12,7 @@ const recordingDrafts = () => {
     const layer = TransactionDrafts.layer.pipe(
         Layer.provide(
             FakeBkperApi({
-                createTransaction: (book, transaction) => {
+                createDraft: (book, transaction) => {
                     created.push({ book, transaction });
                     return Effect.succeed({ id: "draft-1" });
                 },

@@ -6,9 +6,18 @@ import type { NewTransaction } from "../connectors/BkperApi.ts";
 import { FakeBkperApi } from "../connectors/FakeBkperApi.ts";
 import { EventRoutes } from "./EventRoutes.ts";
 
-const BOOK: bkper.Book = { id: "book-1", name: "Main Book", fractionDigits: 2 };
-const SALES: bkper.Account = { id: "from-account", name: "Sales" };
-const BANK: bkper.Account = { id: "to-account", name: "Bank" };
+const BOOK: bkper.Book = {
+    id: "book-1",
+    name: "Main Book",
+    fractionDigits: 2,
+    decimalSeparator: "DOT",
+    datePattern: "dd/MM/yyyy",
+    timeZone: "UTC",
+    autoPost: true,
+    permission: "OWNER",
+};
+const SALES: bkper.Account = { id: "3124157480" };
+const BANK: bkper.Account = { id: "3160797324" };
 
 const created: Array<NewTransaction> = [];
 
@@ -16,7 +25,7 @@ const web = HttpRouter.toWebHandler(
     EventRoutes.pipe(
         Layer.provide(
             FakeBkperApi({
-                createTransaction: (_book, transaction) => {
+                createDraft: (_book, transaction) => {
                     if (transaction.description.endsWith("rejected")) {
                         return Effect.fail(new BkperRequestError({ status: 400, message: "Account is archived" }));
                     }
@@ -48,13 +57,23 @@ const post = async (body: unknown) => {
 };
 
 const transaction = {
-    id: "tx-1",
-    posted: true,
-    amount: "100",
-    description: "Original sale",
+    agentId: "bkper-cli",
+    id: "a81cb6bf-9540-4850-ae43-489ddc4779da",
+    createdBy: "ada",
+    amount: "100.00000000",
     date: "2026-05-27",
+    dateValue: 20_260_527,
+    dateFormatted: "27/05/2026",
+    createdAt: "1796353074407",
+    description: "Original sale",
+    posted: true,
+    draft: false,
+    checked: true,
+    trashed: false,
     creditAccount: SALES,
     debitAccount: BANK,
+    agentName: "Bkper CLI",
+    updatedAt: "1796353078277",
 };
 
 type TransactionChanges = { readonly [Field in keyof typeof transaction]?: (typeof transaction)[Field] | undefined };
@@ -66,9 +85,15 @@ interface EventChanges {
 }
 
 const checked = (changes: TransactionChanges = {}, event: EventChanges = {}) => ({
+    id: "df12a24d-55e1-4343-afb2-cbd8a9a3d095",
+    bookId: BOOK.id,
+    createdAt: "1796353078277",
+    createdOn: "2026-12-04T02:57:58.277Z",
     type: "TRANSACTION_CHECKED",
     book: BOOK,
-    agent: { id: "someone-else" },
+    user: { username: "ada", name: "Ada Lovelace" },
+    agent: { id: "bkper-cli", name: "Bkper CLI" },
+    resource: transaction.id,
     data: { object: { transaction: { ...transaction, ...changes } } },
     ...event,
 });

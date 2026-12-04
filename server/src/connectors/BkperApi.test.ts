@@ -16,7 +16,13 @@ afterEach(() => {
     requests.length = 0;
 });
 
-const BOOK: bkper.Book = { id: "book-1", name: "Main Book", fractionDigits: 2, decimalSeparator: "DOT" };
+const BOOK: bkper.Book = {
+    id: "book-1",
+    name: "Main Book",
+    fractionDigits: 2,
+    decimalSeparator: "DOT",
+    autoPost: true,
+};
 
 describe("BkperApi", () => {
     it.effect("gets a Book as Bkper returns it", () =>
@@ -43,12 +49,12 @@ describe("BkperApi", () => {
         }).pipe(Effect.provide(BkperApi.layer)),
     );
 
-    it.effect("creates a transaction without reading or forwarding a token", () =>
+    it.effect("creates a draft, even in a Book that posts complete transactions, without forwarding a token", () =>
         Effect.gen(function* () {
             answer(200, { id: "draft-1" });
             const bkper = yield* BkperApi;
 
-            yield* bkper.createTransaction(BOOK, {
+            yield* bkper.createDraft(BOOK, {
                 date: "2026-05-27",
                 amount: 20,
                 description: "20% of Original sale",
@@ -63,6 +69,7 @@ describe("BkperApi", () => {
             assert.isNull(request?.headers.get("bkper-oauth-token") ?? null);
             const payload: unknown = yield* Effect.promise(() => request?.clone().json() ?? Promise.resolve(null));
             assert.deepInclude(payload, {
+                draft: true,
                 date: "2026-05-27",
                 amount: "20",
                 description: "20% of Original sale",

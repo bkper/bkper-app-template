@@ -10,7 +10,7 @@ export const FakeBkperApi = (operations: Partial<BkperApi["Service"]>): Layer.La
         BkperApi.of({
             getBook: unexpected("getBook"),
             getBalances: unexpected("getBalances"),
-            createTransaction: unexpected("createTransaction"),
+            createDraft: unexpected("createDraft"),
             ...operations,
         }),
     );

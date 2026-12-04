@@ -50,7 +50,7 @@ export class TransactionDrafts extends Context.Service<
                 const amount = input.amount * percentage;
                 const description = `${formatPercentage(percentage)} of ${input.description}`;
 
-                yield* bkper.createTransaction(input.book, {
+                yield* bkper.createDraft(input.book, {
                     date: input.date,
                     amount,
                     description,

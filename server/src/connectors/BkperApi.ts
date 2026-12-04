@@ -38,7 +38,8 @@ export class BkperApi extends Context.Service<
     {
         readonly getBook: (bookId: string) => Effect.Effect<bkper.Book, BkperRequestError>;
         readonly getBalances: (book: bkper.Book) => Effect.Effect<ReadonlyArray<BalanceSummary>, BkperRequestError>;
-        readonly createTransaction: (
+        /** Creates a draft for a person to review: it changes no balance, even in a Book that auto-posts. */
+        readonly createDraft: (
             book: bkper.Book,
             transaction: NewTransaction,
         ) => Effect.Effect<bkper.Transaction, BkperRequestError>;
@@ -59,9 +60,9 @@ export class BkperApi extends Context.Service<
                         })),
                     ),
                 ),
-            createTransaction: (book, transaction) =>
+            createDraft: (book, transaction) =>
                 request(() =>
-                    new Transaction(toBook(book))
+                    new Transaction(toBook(book), { draft: true })
                         .setDate(transaction.date)
                         .setAmount(transaction.amount)
                         .setDescription(transaction.description)
