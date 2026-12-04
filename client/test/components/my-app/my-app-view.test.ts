@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { render } from "lit";
-import "../../../src/web-awesome";
+import "../../../src/kit/web-awesome.ts";
 import { MyApp } from "../../../src/components/my-app/my-app-view";
 
 describe("MyApp component", () => {

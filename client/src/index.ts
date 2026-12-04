@@ -1,3 +1,3 @@
 import "./styles.css";
-import "./web-awesome.js";
+import "./kit/web-awesome.ts";
 import "./components/my-app/my-app-view.js";

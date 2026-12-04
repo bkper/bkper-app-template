@@ -2,6 +2,10 @@
     "name": "my-bkper-app-client",
     "private": true,
     "type": "module",
+    "imports": {
+        "#domain/*": "./src/domain/*.ts",
+        "#queries/*": "./src/queries/*.ts"
+    },
     "scripts": {
         "clean": "rimraf node_modules dist",
         "dev": "vite dev",
@@ -13,7 +17,9 @@
         "@bkper/web-auth": "^1.2.0",
         "@bkper/web-design": "^2.2.0",
         "bkper-js": "^2.47.1",
+        "effect": "4.2.0",
         "lit": "^3.3.3",
+        "my-bkper-app-shared": "*",
         "openapi-fetch": "^0.15.2"
     },
     "devDependencies": {
