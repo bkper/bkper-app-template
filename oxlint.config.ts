@@ -14,6 +14,10 @@ export default defineConfig({
         "client/src/api/generated/**",
     ],
     options: { typeAware: true, typeCheck: true },
+    rules: {
+        // `effect/http` and `effect/http-api` are used on purpose, though Effect marks them unstable.
+        "effecttsgo/unstable-api-usage": "off",
+    },
     overrides: [
         {
             // Command-line tools, whose output is what they print.

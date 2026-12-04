@@ -2,12 +2,13 @@
     "name": "my-bkper-app",
     "private": true,
     "workspaces": [
+        "shared",
         "client",
         "server"
     ],
     "type": "module",
     "scripts": {
-        "clean": "rimraf node_modules dist client/node_modules client/dist server/node_modules server/dist",
+        "clean": "rimraf node_modules dist shared/node_modules client/node_modules client/dist server/node_modules server/dist",
         "predev": "node scripts/check-dependencies.ts",
         "dev": "concurrently \"npm run dev:client\" \"npm run dev:server\"",
         "dev:client": "npm run dev --workspace client",
@@ -29,8 +30,9 @@
         "build": "npm run api && npm run typecheck && npm run build:client && npm run build:server",
         "build:client": "npm run build --workspace client",
         "build:server": "bkper app build",
-        "test": "npm run test:scripts && npm run test:client && npm run test:server",
+        "test": "npm run test:scripts && npm run test:shared && npm run test:client && npm run test:server",
         "test:scripts": "vitest run",
+        "test:shared": "npm test --workspace shared",
         "test:client": "npm test --workspace client",
         "test:server": "npm test --workspace server",
         "api": "tsx scripts/generate-api-types.ts",
