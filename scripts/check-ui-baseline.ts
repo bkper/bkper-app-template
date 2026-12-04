@@ -1,5 +1,4 @@
-import type { Dirent } from "node:fs";
-import { readdir, readFile } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Option, Schema } from "effect";
@@ -10,6 +9,8 @@ const decodeClientPackage = Schema.decodeUnknownOption(
         Schema.Struct({ dependencies: Schema.optional(Schema.Record(Schema.String, Schema.Unknown)) }),
     ),
 );
+const APP_ENTRY = "/src/main.ts";
+const WEB_AWESOME_KIT = "client/src/kit/web-awesome.ts";
 const REQUIRED_SKILL_FILES = [
     ".agents/skills/webawesome/SKILL.md",
     ".agents/skills/webawesome-design/SKILL.md",
@@ -119,55 +120,32 @@ async function checkThemeInitOrder(projectRoot: string): Promise<Array<string>> 
 
     const scriptSources = getScriptSources(html);
     const themeInitIndex = scriptSources.findIndex((source) => source.includes("theme-init.global.js"));
-    const appModuleIndex = scriptSources.indexOf("/src/index.ts");
+    const appModuleIndex = scriptSources.indexOf(APP_ENTRY);
 
     if (themeInitIndex < 0 || appModuleIndex < 0 || themeInitIndex > appModuleIndex) {
-        return ["client/index.html must load theme-init.global.js before /src/index.ts"];
+        return [`client/index.html must load theme-init.global.js before ${APP_ENTRY}`];
     }
 
     return [];
 }
 
-async function containsWebAwesomeUsage(directory: string): Promise<boolean> {
-    let entries: Array<Dirent>;
-
-    try {
-        entries = await readdir(directory, { withFileTypes: true });
-    } catch {
-        return false;
+async function checkWebAwesomeKit(projectRoot: string): Promise<Array<string>> {
+    const kit = await readTextFile(projectRoot, WEB_AWESOME_KIT);
+    if (kit === undefined) {
+        return [`Missing ${WEB_AWESOME_KIT}: it registers and binds the Web Awesome components the client uses`];
     }
 
-    for (const entry of entries) {
-        const entryPath = join(directory, entry.name);
+    const failures: Array<string> = [];
 
-        if (entry.isDirectory()) {
-            if (await containsWebAwesomeUsage(entryPath)) {
-                return true;
-            }
-            continue;
-        }
-
-        if (!entry.isFile()) {
-            continue;
-        }
-
-        const contents = await readFile(entryPath, "utf8");
-        if (/<wa-[a-z0-9-]+\b/i.test(contents)) {
-            return true;
-        }
+    if (!kit.includes("@awesome.me/webawesome/dist/components/")) {
+        failures.push(`${WEB_AWESOME_KIT} must import the Web Awesome components it binds`);
     }
 
-    return false;
-}
-
-async function checkWebAwesomeUsage(projectRoot: string): Promise<Array<string>> {
-    const clientSrc = join(projectRoot, "client/src");
-
-    if (await containsWebAwesomeUsage(clientSrc)) {
-        return [];
+    if (!/Html\.customElement\(\s*\{\s*tag:\s*["']wa-[a-z0-9-]+["']/.test(kit)) {
+        failures.push(`${WEB_AWESOME_KIT} must bind at least one Web Awesome component (tag: "wa-*")`);
     }
 
-    return ["client/src must contain at least one Web Awesome component usage (<wa-*)"];
+    return failures;
 }
 
 export async function checkUiBaseline(projectRootInput?: string | URL): Promise<Array<string>> {
@@ -177,7 +155,7 @@ export async function checkUiBaseline(projectRootInput?: string | URL): Promise<
         checkSyncedSkills(projectRoot),
         checkStyleImports(projectRoot),
         checkThemeInitOrder(projectRoot),
-        checkWebAwesomeUsage(projectRoot),
+        checkWebAwesomeKit(projectRoot),
     ]);
 
     return failures.flat();

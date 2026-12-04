@@ -8,6 +8,5 @@ export default defineConfig({
                 inline: ["@bkper/web-auth"],
             },
         },
-        setupFiles: ["./test/setup-dom.ts"],
     },
 });

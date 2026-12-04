@@ -1,8 +1,10 @@
+// @vitest-environment happy-dom
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
+import { join } from "node:path";
 
 function loadIndexDocument(): Document {
-    const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+    const html = readFileSync(join(import.meta.dirname, "index.html"), "utf8");
     return new DOMParser().parseFromString(html, "text/html");
 }
 
@@ -15,12 +17,16 @@ describe("theme initialization", () => {
             script.getAttribute("src")?.includes("@bkper/web-components@0.2.0/dist/theme-init.global.js"),
         );
         const appModuleIndex = scripts.findIndex(
-            (script) => script.getAttribute("type") === "module" && script.getAttribute("src") === "/src/index.ts",
+            (script) => script.getAttribute("type") === "module" && script.getAttribute("src") === "/src/main.ts",
         );
 
-        expect(themeScriptIndex).toBeGreaterThanOrEqual(0);
+        expect(themeScriptIndex).toBe(0);
         expect(appModuleIndex).toBeGreaterThanOrEqual(0);
         expect(themeScriptIndex).toBeLessThan(appModuleIndex);
         expect(scripts[themeScriptIndex]?.getAttribute("crossorigin")).toBe("anonymous");
+    });
+
+    it("has the element the app mounts in", () => {
+        expect(loadIndexDocument().querySelector("body > #app")).not.toBeNull();
     });
 });

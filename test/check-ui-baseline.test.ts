@@ -4,6 +4,12 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { checkUiBaseline } from "../scripts/check-ui-baseline";
 
+const WEB_AWESOME_KIT = [
+    'import "@awesome.me/webawesome/dist/components/button/button.js";',
+    'import { Html } from "effect/ui/html";',
+    'export const WaButton = Html.customElement({ tag: "wa-button" });',
+].join("\n");
+
 const tempRoots: Array<string> = [];
 
 async function createTempRoot(): Promise<string> {
@@ -46,17 +52,13 @@ async function createValidProjectFixture(): Promise<string> {
             "<html>",
             "<head>",
             '<script src="https://cdn.example/theme-init.global.js"></script>',
-            '<script type="module" src="/src/index.ts"></script>',
+            '<script type="module" src="/src/main.ts"></script>',
             "</head>",
             "<body></body>",
             "</html>",
         ].join("\n"),
     );
-    await writeFixtureFile(
-        root,
-        "client/src/components/my-app.ts",
-        "export const template = '<wa-button>Open</wa-button>';\n",
-    );
+    await writeFixtureFile(root, "client/src/kit/web-awesome.ts", WEB_AWESOME_KIT);
 
     return root;
 }
@@ -88,14 +90,14 @@ describe("checkUiBaseline", () => {
             root,
             "client/index.html",
             [
-                '<script type="module" src="/src/index.ts"></script>',
+                '<script type="module" src="/src/main.ts"></script>',
                 '<script src="https://cdn.example/theme-init.global.js"></script>',
             ].join("\n"),
         );
 
         const failures = await checkUiBaseline(root);
 
-        expect(failures.join("\n")).toContain("client/index.html must load theme-init.global.js before /src/index.ts");
+        expect(failures.join("\n")).toContain("client/index.html must load theme-init.global.js before /src/main.ts");
     });
 
     it("fails when Web Awesome theme CSS or design tokens are missing", async () => {
@@ -108,14 +110,30 @@ describe("checkUiBaseline", () => {
         expect(failures.join("\n")).toContain("client/src/styles.css must import @bkper/web-design");
     });
 
-    it("fails when client source has no Web Awesome component usage", async () => {
+    it("fails when the Web Awesome kit module is missing", async () => {
         const root = await createValidProjectFixture();
-        await writeFixtureFile(root, "client/src/components/my-app.ts", "export const template = `<p></p>`;\n");
+        await rm(join(root, "client/src/kit/web-awesome.ts"));
+
+        const failures = await checkUiBaseline(root);
+
+        expect(failures.join("\n")).toContain("Missing client/src/kit/web-awesome.ts");
+    });
+
+    it("fails when the Web Awesome kit binds no Web Awesome component", async () => {
+        const root = await createValidProjectFixture();
+        await writeFixtureFile(
+            root,
+            "client/src/kit/web-awesome.ts",
+            'import { Html } from "effect/ui/html";\nexport const Picker = Html.customElement({ tag: "hex-color-picker" });\n',
+        );
 
         const failures = await checkUiBaseline(root);
 
         expect(failures.join("\n")).toContain(
-            "client/src must contain at least one Web Awesome component usage (<wa-*)",
+            "client/src/kit/web-awesome.ts must import the Web Awesome components it binds",
+        );
+        expect(failures.join("\n")).toContain(
+            'client/src/kit/web-awesome.ts must bind at least one Web Awesome component (tag: "wa-*")',
         );
     });
 });

@@ -2,9 +2,7 @@
     "extends": "../tsconfig.base.json",
     "compilerOptions": {
         "lib": ["es2024", "dom", "dom.iterable"],
-        "types": ["@bkper/bkper-api-types", "vite/client"],
-        "experimentalDecorators": true,
-        "useDefineForClassFields": false
+        "types": ["@bkper/bkper-api-types", "vite/client"]
     },
-    "include": ["src", "test", "*.ts"]
+    "include": ["src", "*.ts"]
 }
