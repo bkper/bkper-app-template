@@ -58,10 +58,12 @@ Imports flow one way: client and server import `shared/` and never each other; `
 - `npm run check:format` — oxfmt (`.oxfmtrc.json`); fix with `npm run format`.
 - `npm run check:lint` — oxlint with the Cloudflare and Effect strict presets, type-checked on tsrs, warnings denied (`oxlint.config.ts`, `tsconfig.base.json`).
 - Module boundaries in `oxlint.config.ts` — `no-restricted-imports` and `no-restricted-globals` per folder; each message says what to do instead.
+- `no-await-in-loop` in `oxlint.config.ts` — batch requests or run them in parallel; a loop that must stay sequential disables it on that line with the reason.
 - `npm run check:test-presence` — each component, query, and HttpApi group handler has a test beside it.
 - `npm run check:test` — Vitest in every workspace, including the OpenAPI snapshot `server/src/api/openapi.snapshot.json`.
 - `npm run check:build` — client production build.
-- `npm run check:ui` — UI baseline: Web Awesome and `@bkper/web-design` dependencies, theme CSS, theme script before the app entry, `client/src/kit/web-awesome.ts`.
+- `npm run check:bundle` — the JavaScript the first screen loads stays under its brotli budget in `scripts/check-bundle-budget.ts`; load later screens lazily instead of raising it.
+- `npm run check:ui` — UI baseline: Web Awesome and `@bkper/web-design` dependencies, theme CSS, theme script before the app entry, a static shell in `#app` of `client/index.html`, `client/src/kit/web-awesome.ts`.
 
 Never loosen a lint rule, tsconfig flag, or test to get green. A lint exception needs its reason written next to it in `oxlint.config.ts`.
 
@@ -111,6 +113,7 @@ Do not implement custom OAuth flows, redirect handling, or token refresh.
 - Pages do not know the URL: they emit events, and App changes the route through `client/src/routes.ts`.
 - Give each query a typed error whose message is safe to show; a defect blanks the component.
 - Render the first paint before authentication finishes, and keep login and load failures to a safe message.
+- Keep the static shell in `#app` of `client/index.html` matching the app's first screen, in plain HTML and CSS without `wa-*` elements; `main.ts` replaces it when the App mounts.
 - Keep the `BKPER_LIVE_HOST` branch in `client/vite.config.ts`: the Bkper Agent's sandbox shows the app live through it. Effect UI DevTools runs in the local dev server only.
 
 ## UI grounding
