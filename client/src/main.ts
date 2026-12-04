@@ -1,4 +1,3 @@
-import "./styles.css";
 import { Effect, Layer } from "effect";
 import { FetchHttpClient } from "effect/http";
 import { Router } from "effect/ui";
