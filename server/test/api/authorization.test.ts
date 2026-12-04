@@ -1,7 +1,7 @@
-import { describe, expect, it } from 'vitest';
-import { Book, Permission } from 'bkper-js';
-import { HTTPException } from 'hono/http-exception';
-import { requireViewPermission } from '../../src/api/authorization';
+import { describe, expect, it } from "vitest";
+import { Book, Permission } from "bkper-js";
+import { HTTPException } from "hono/http-exception";
+import { requireViewPermission } from "../../src/api/authorization";
 
 const cases = [
     { permission: Permission.OWNER, allowed: true },
@@ -13,10 +13,10 @@ const cases = [
     { permission: undefined, allowed: false },
 ] as const;
 
-describe('Book authorization', () => {
-    it('allows only permissions that can view balances', () => {
+describe("Book authorization", () => {
+    it("allows only permissions that can view balances", () => {
         for (const { permission, allowed } of cases) {
-            const book = new Book({ permission });
+            const book = new Book(permission === undefined ? {} : { permission });
 
             if (allowed) {
                 expect(() => requireViewPermission(book)).not.toThrow();
@@ -26,15 +26,14 @@ describe('Book authorization', () => {
         }
     });
 
-    it('returns a useful forbidden error', () => {
-        const action = () => requireViewPermission(new Book({ permission: Permission.RECORDER }));
+    it("returns a useful forbidden error", () => {
+        const book = new Book({ permission: Permission.RECORDER });
 
-        expect(action).toThrowError(
+        expect(() => requireViewPermission(book)).toThrowError(
             expect.objectContaining({
                 status: 403,
-                message:
-                    'Required Book permission: VIEWER, POSTER, EDITOR, or OWNER. Current: RECORDER.',
-            })
+                message: "Required Book permission: VIEWER, POSTER, EDITOR, or OWNER. Current: RECORDER.",
+            }),
         );
     });
 });

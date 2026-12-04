@@ -1,0 +1,14 @@
+{
+    "printWidth": 120,
+    "tabWidth": 4,
+    "ignorePatterns": [
+        "dist/**",
+        ".agents/**",
+        "package-lock.json",
+        "*.md",
+        "env.d.ts",
+        ".dev.vars.example",
+        "client/src/api/generated/**",
+        "server/test/api/openapi.snapshot.json"
+    ]
+}

@@ -13,7 +13,7 @@ export function createTestEnv() {
             list: async () => ({ keys: [], list_complete: true }),
         },
         ASSETS: {
-            fetch: async () => new Response('asset fallback'),
+            fetch: async () => new Response("asset fallback"),
         },
     };
 }

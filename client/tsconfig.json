@@ -1,16 +1,10 @@
 {
+    "extends": "../tsconfig.base.json",
     "compilerOptions": {
-        "target": "ES2022",
-        "module": "ESNext",
-        "moduleResolution": "bundler",
-        "strict": true,
-        "esModuleInterop": true,
-        "skipLibCheck": true,
+        "lib": ["es2024", "dom", "dom.iterable"],
+        "types": ["@bkper/bkper-api-types", "vite/client"],
         "experimentalDecorators": true,
-        "useDefineForClassFields": false,
-        "sourceMap": true,
-        "noEmit": true,
-        "lib": ["ES2022", "DOM", "DOM.Iterable"]
+        "useDefineForClassFields": false
     },
-    "include": ["src/**/*.ts"]
+    "include": ["src", "test", "*.ts"]
 }

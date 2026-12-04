@@ -1,26 +1,27 @@
-import { readFile } from 'node:fs/promises';
-import { describe, expect, it } from 'vitest';
-import app from '../../src/index';
+import { describe, expect, it } from "vitest";
+import { z } from "zod";
+import app from "../../src/index";
+import snapshot from "./openapi.snapshot.json";
 
-const openApiSnapshotUrl = new URL('./openapi.snapshot.json', import.meta.url);
+const OpenApiDocument = z.object({
+    paths: z.record(z.string(), z.unknown()),
+    components: z.object({ schemas: z.record(z.string(), z.unknown()).optional() }).optional(),
+});
 
-describe('server OpenAPI contract', () => {
-    it('documents only public app API routes', async () => {
-        const response = await app.request('/openapi.json');
-        expect(response.status).toBe(200);
+async function readOpenApiDocument() {
+    const response = await app.request("/openapi.json");
+    expect(response.status).toBe(200);
+    return OpenApiDocument.parse(await response.json());
+}
 
-        const spec = (await response.json()) as {
-            paths: Record<string, unknown>;
-            components?: { schemas?: Record<string, unknown> };
-        };
+describe("server OpenAPI contract", () => {
+    it("documents only public app API routes", async () => {
+        const spec = await readOpenApiDocument();
 
-        expect(Object.keys(spec.paths).sort()).toEqual([
-            '/api/v1/books/{bookId}/balances',
-            '/api/v1/ping',
-        ]);
-        expect(spec.paths['/events']).toBeUndefined();
-        expect(spec.paths['/health']).toBeUndefined();
-        expect(spec.paths['/api/test/kv/{key}']).toBeUndefined();
+        expect(Object.keys(spec.paths).sort()).toEqual(["/api/v1/books/{bookId}/balances", "/api/v1/ping"]);
+        expect(spec.paths["/events"]).toBeUndefined();
+        expect(spec.paths["/health"]).toBeUndefined();
+        expect(spec.paths["/api/test/kv/{key}"]).toBeUndefined();
         const schemas = spec.components?.schemas ?? {};
         expect(schemas.ErrorResponse).toBeDefined();
         expect(schemas.ApiErrorCode).toBeUndefined();
@@ -28,19 +29,19 @@ describe('server OpenAPI contract', () => {
             properties: {
                 error: {
                     properties: {
-                        code: { type: 'string' },
+                        code: { type: "string" },
                     },
                 },
             },
         });
         expect(schemas.Book).toEqual({
-            type: 'object',
+            type: "object",
             additionalProperties: true,
-            'x-typescript-type': 'bkper.Book',
+            "x-typescript-type": "bkper.Book",
         });
         expect(schemas.BookBalancesResponse).toMatchObject({
             properties: {
-                book: { $ref: '#/components/schemas/Book' },
+                book: { $ref: "#/components/schemas/Book" },
             },
         });
         expect(schemas.BookSummary).toBeUndefined();
@@ -48,45 +49,39 @@ describe('server OpenAPI contract', () => {
         expect(schemas.BalanceContainer).toBeUndefined();
     });
 
-    it('documents forwarded Bkper errors with a default response', async () => {
-        const response = await app.request('/openapi.json');
-        const spec = (await response.json()) as {
-            paths: Record<string, { get?: { responses?: Record<string, unknown> } }>;
-        };
+    it("documents forwarded Bkper errors with a default response", async () => {
+        const spec = await readOpenApiDocument();
 
-        const responses = spec.paths['/api/v1/books/{bookId}/balances']?.get?.responses;
-
-        expect(responses?.default).toMatchObject({
-            content: {
-                'application/json': {
-                    schema: { $ref: '#/components/schemas/ErrorResponse' },
+        expect(spec.paths["/api/v1/books/{bookId}/balances"]).toMatchObject({
+            get: {
+                responses: {
+                    default: {
+                        content: {
+                            "application/json": {
+                                schema: { $ref: "#/components/schemas/ErrorResponse" },
+                            },
+                        },
+                    },
                 },
             },
         });
     });
 
-    it('matches the committed public API contract snapshot', async () => {
-        const response = await app.request('/openapi.json');
-        expect(response.status).toBe(200);
+    it("matches the committed public API contract snapshot", async () => {
+        const spec = await readOpenApiDocument();
 
-        const spec = (await response.json()) as {
-            paths: Record<string, unknown>;
-            components?: { schemas?: Record<string, unknown> };
-        };
-        const expected = JSON.parse(await readFile(openApiSnapshotUrl, 'utf8')) as unknown;
-
-        expect({ paths: spec.paths, schemas: spec.components?.schemas ?? {} }).toEqual(expected);
+        expect({ paths: spec.paths, schemas: spec.components?.schemas ?? {} }).toEqual(snapshot);
     });
 
-    it('returns a standardized API not found error', async () => {
-        const response = await app.request('/api/missing');
+    it("returns a standardized API not found error", async () => {
+        const response = await app.request("/api/missing");
         expect(response.status).toBe(404);
 
         expect(await response.json()).toEqual({
             success: false,
             error: {
-                code: 'NOT_FOUND',
-                message: 'Route not found: GET /api/missing',
+                code: "NOT_FOUND",
+                message: "Route not found: GET /api/missing",
             },
         });
     });

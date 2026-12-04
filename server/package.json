@@ -4,17 +4,15 @@
     "type": "module",
     "scripts": {
         "clean": "rimraf node_modules dist",
-        "test": "vitest run",
-        "typecheck": "tsc --noEmit"
+        "test": "vitest run"
     },
     "dependencies": {
-        "@hono/zod-openapi": "^1.2.0",
-        "bkper-js": "latest",
-        "hono": "^4",
-        "zod": "^4.0.0"
+        "@hono/zod-openapi": "^1.6.0",
+        "bkper-js": "^2.47.1",
+        "hono": "^4.13.2",
+        "zod": "^4.4.3"
     },
     "devDependencies": {
-        "@bkper/bkper-api-types": "latest",
-        "typescript": "^5"
+        "@bkper/bkper-api-types": "^5.49.0"
     }
 }

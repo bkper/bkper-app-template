@@ -1,6 +1,6 @@
 /* Load Web Awesome first; @bkper/web-design maps Bkper tokens to Web Awesome tokens. */
-@import '@awesome.me/webawesome/dist/styles/themes/default.css';
-@import '@bkper/web-design';
+@import "@awesome.me/webawesome/dist/styles/themes/default.css";
+@import "@bkper/web-design";
 
 body {
     margin: 0;

@@ -1,13 +1,13 @@
-import { afterEach, describe, expect, it } from 'vitest';
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
-import { checkUiBaseline } from '../scripts/check-ui-baseline';
+import { afterEach, describe, expect, it } from "vitest";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { checkUiBaseline } from "../scripts/check-ui-baseline";
 
-const tempRoots: string[] = [];
+const tempRoots: Array<string> = [];
 
 async function createTempRoot(): Promise<string> {
-    const root = await mkdtemp(join(tmpdir(), 'bkper-ui-baseline-'));
+    const root = await mkdtemp(join(tmpdir(), "bkper-ui-baseline-"));
     tempRoots.push(root);
     return root;
 }
@@ -23,116 +23,99 @@ async function createValidProjectFixture(): Promise<string> {
 
     await writeFixtureFile(
         root,
-        'client/package.json',
+        "client/package.json",
         JSON.stringify({
             dependencies: {
-                '@awesome.me/webawesome': 'latest',
-                '@bkper/web-design': 'latest',
+                "@awesome.me/webawesome": "latest",
+                "@bkper/web-design": "latest",
             },
-        })
+        }),
     );
-    await writeFixtureFile(root, '.agents/skills/webawesome/SKILL.md', '# Web Awesome\n');
+    await writeFixtureFile(root, ".agents/skills/webawesome/SKILL.md", "# Web Awesome\n");
+    await writeFixtureFile(root, ".agents/skills/webawesome-design/SKILL.md", "# Web Awesome design\n");
     await writeFixtureFile(
         root,
-        '.agents/skills/webawesome-design/SKILL.md',
-        '# Web Awesome design\n'
+        "client/src/styles.css",
+        ["@import '@awesome.me/webawesome/dist/styles/themes/default.css';", "@import '@bkper/web-design';"].join("\n"),
     );
     await writeFixtureFile(
         root,
-        'client/src/styles.css',
+        "client/index.html",
         [
-            "@import '@awesome.me/webawesome/dist/styles/themes/default.css';",
-            "@import '@bkper/web-design';",
-        ].join('\n')
-    );
-    await writeFixtureFile(
-        root,
-        'client/index.html',
-        [
-            '<!doctype html>',
-            '<html>',
-            '<head>',
+            "<!doctype html>",
+            "<html>",
+            "<head>",
             '<script src="https://cdn.example/theme-init.global.js"></script>',
             '<script type="module" src="/src/index.ts"></script>',
-            '</head>',
-            '<body></body>',
-            '</html>',
-        ].join('\n')
+            "</head>",
+            "<body></body>",
+            "</html>",
+        ].join("\n"),
     );
     await writeFixtureFile(
         root,
-        'client/src/components/my-app.ts',
-        "export const template = '<wa-button>Open</wa-button>';\n"
+        "client/src/components/my-app.ts",
+        "export const template = '<wa-button>Open</wa-button>';\n",
     );
 
     return root;
 }
 
 afterEach(async () => {
-    await Promise.all(tempRoots.splice(0).map(root => rm(root, { recursive: true, force: true })));
+    await Promise.all(tempRoots.splice(0).map((root) => rm(root, { recursive: true, force: true })));
 });
 
-describe('checkUiBaseline', () => {
-    it('passes a minimal valid app fixture', async () => {
+describe("checkUiBaseline", () => {
+    it("passes a minimal valid app fixture", async () => {
         const root = await createValidProjectFixture();
 
         await expect(checkUiBaseline(root)).resolves.toEqual([]);
     });
 
-    it('fails with useful guidance when synced skills are missing', async () => {
+    it("fails with useful guidance when synced skills are missing", async () => {
         const root = await createValidProjectFixture();
-        await rm(join(root, '.agents/skills/webawesome-design/SKILL.md'));
+        await rm(join(root, ".agents/skills/webawesome-design/SKILL.md"));
 
         const failures = await checkUiBaseline(root);
 
-        expect(failures.join('\n')).toContain('Missing .agents/skills/webawesome-design/SKILL.md');
-        expect(failures.join('\n')).toContain('npm run agent:skills');
+        expect(failures.join("\n")).toContain("Missing .agents/skills/webawesome-design/SKILL.md");
+        expect(failures.join("\n")).toContain("npm run agent:skills");
     });
 
-    it('fails when the theme init script does not load before the app module', async () => {
+    it("fails when the theme init script does not load before the app module", async () => {
         const root = await createValidProjectFixture();
         await writeFixtureFile(
             root,
-            'client/index.html',
+            "client/index.html",
             [
                 '<script type="module" src="/src/index.ts"></script>',
                 '<script src="https://cdn.example/theme-init.global.js"></script>',
-            ].join('\n')
+            ].join("\n"),
         );
 
         const failures = await checkUiBaseline(root);
 
-        expect(failures.join('\n')).toContain(
-            'client/index.html must load theme-init.global.js before /src/index.ts'
-        );
+        expect(failures.join("\n")).toContain("client/index.html must load theme-init.global.js before /src/index.ts");
     });
 
-    it('fails when Web Awesome theme CSS or design tokens are missing', async () => {
+    it("fails when Web Awesome theme CSS or design tokens are missing", async () => {
         const root = await createValidProjectFixture();
-        await writeFixtureFile(root, 'client/src/styles.css', 'body { margin: 0; }\n');
+        await writeFixtureFile(root, "client/src/styles.css", "body { margin: 0; }\n");
 
         const failures = await checkUiBaseline(root);
 
-        expect(failures.join('\n')).toContain(
-            'client/src/styles.css must import Web Awesome theme CSS'
-        );
-        expect(failures.join('\n')).toContain(
-            'client/src/styles.css must import @bkper/web-design'
-        );
+        expect(failures.join("\n")).toContain("client/src/styles.css must import Web Awesome theme CSS");
+        expect(failures.join("\n")).toContain("client/src/styles.css must import @bkper/web-design");
     });
 
-    it('fails when client source has no Web Awesome component usage', async () => {
+    it("fails when client source has no Web Awesome component usage", async () => {
         const root = await createValidProjectFixture();
-        await writeFixtureFile(
-            root,
-            'client/src/components/my-app.ts',
-            'export const template = `<p></p>`;\n'
-        );
+        await writeFixtureFile(root, "client/src/components/my-app.ts", "export const template = `<p></p>`;\n");
 
         const failures = await checkUiBaseline(root);
 
-        expect(failures.join('\n')).toContain(
-            'client/src must contain at least one Web Awesome component usage (<wa-*)'
+        expect(failures.join("\n")).toContain(
+            "client/src must contain at least one Web Awesome component usage (<wa-*)",
         );
     });
 });

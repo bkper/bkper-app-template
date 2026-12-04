@@ -6,21 +6,19 @@
         "clean": "rimraf node_modules dist",
         "dev": "vite dev",
         "build": "vite build",
-        "test": "vitest run",
-        "typecheck": "tsc --noEmit"
+        "test": "vitest run"
     },
     "dependencies": {
-        "@awesome.me/webawesome": "latest",
+        "@awesome.me/webawesome": "^3.15.0",
         "@bkper/web-auth": "^1.2.0",
-        "@bkper/web-design": "latest",
-        "bkper-js": "latest",
-        "lit": "^3.3.2",
-        "openapi-fetch": "^0.15.0"
+        "@bkper/web-design": "^2.2.0",
+        "bkper-js": "^2.47.1",
+        "lit": "^3.3.3",
+        "openapi-fetch": "^0.15.2"
     },
     "devDependencies": {
-        "@bkper/bkper-api-types": "latest",
-        "happy-dom": "^20.10.2",
-        "typescript": "^5",
-        "vite": "^7"
+        "@bkper/bkper-api-types": "^5.49.0",
+        "happy-dom": "^20.11.2",
+        "vite": "8.4.1"
     }
 }

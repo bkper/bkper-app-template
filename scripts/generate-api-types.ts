@@ -1,19 +1,19 @@
-import { mkdir, writeFile } from 'node:fs/promises';
-import openapiTS, { astToString } from 'openapi-typescript';
-import ts from 'typescript';
-import app from '../server/src/index';
-import { openApiDocumentConfig } from '../server/src/api/openapi';
+import { mkdir, writeFile } from "node:fs/promises";
+import openapiTS, { astToString } from "openapi-typescript";
+import ts from "typescript";
+import app from "../server/src/index";
+import { openApiDocumentConfig } from "../server/src/api/openapi";
 
-const outputUrl = new URL('../client/src/api/generated/types.d.ts', import.meta.url);
+const outputUrl = new URL("../client/src/api/generated/types.d.ts", import.meta.url);
 
 const document = app.getOpenAPIDocument(openApiDocumentConfig);
-const ast = await openapiTS(document, {
+const ast = await openapiTS(JSON.stringify(document), {
     rootTypes: true,
     rootTypesNoSchemaPrefix: true,
     inject: "import '@bkper/bkper-api-types';",
-    transform: schema => {
-        const typescriptType = schema['x-typescript-type'];
-        if (typeof typescriptType === 'string') {
+    transform: (schema) => {
+        const typescriptType: unknown = schema["x-typescript-type"];
+        if (typeof typescriptType === "string") {
             return ts.factory.createTypeReferenceNode(typescriptType);
         }
         return undefined;
@@ -26,7 +26,7 @@ const contents = `/**
 
 ${astToString(ast)}`;
 
-await mkdir(new URL('.', outputUrl), { recursive: true });
+await mkdir(new URL(".", outputUrl), { recursive: true });
 await writeFile(outputUrl, contents);
 
 console.log(`Generated ${outputUrl.pathname}`);

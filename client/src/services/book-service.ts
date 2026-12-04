@@ -1,6 +1,8 @@
-import { Bkper, type Config } from 'bkper-js';
-import { createAppApi, type AppApi, type BalanceSummary } from '../api/app-api';
-import type { AuthProvider } from '../auth/auth-session';
+import { Bkper } from "bkper-js";
+import type { Config } from "bkper-js";
+import { createAppApi } from "../api/app-api";
+import type { AppApi, BalanceSummary } from "../api/app-api";
+import type { AuthProvider } from "../auth/auth-session";
 
 export interface UserProfile {
     displayName: string;
@@ -11,11 +13,11 @@ export interface BookListItem {
     name: string;
 }
 
-export type { BalanceSummary } from '../api/app-api';
+export type { BalanceSummary } from "../api/app-api";
 
 export interface BookBalancesView {
     book: BookListItem;
-    balances: BalanceSummary[];
+    balances: Array<BalanceSummary>;
 }
 
 export interface BrowserBkperUser {
@@ -30,12 +32,12 @@ export interface BrowserBkperBook {
 
 export interface BrowserBkperClient {
     getUser(): Promise<BrowserBkperUser>;
-    getBooks(): Promise<BrowserBkperBook[]>;
+    getBooks(): Promise<Array<BrowserBkperBook>>;
 }
 
 export interface BookService {
     getCurrentUser(): Promise<UserProfile>;
-    listBooksDirect(): Promise<BookListItem[]>;
+    listBooksDirect(): Promise<Array<BookListItem>>;
     getBookBalances(bookId: string): Promise<BookBalancesView>;
 }
 
@@ -45,7 +47,7 @@ export interface BookServiceOptions {
     appApi?: AppApi;
 }
 
-const UNTITLED_BOOK_NAME = 'Untitled book';
+const UNTITLED_BOOK_NAME = "Untitled book";
 
 export function createBkperClientConfig(auth: AuthProvider): Config {
     return {
@@ -64,18 +66,18 @@ export function createBookService(options: BookServiceOptions): BookService {
         options.appApi ??
         createAppApi({
             baseUrl: window.location.origin,
-            fetch: request => options.auth.authenticatedFetch(request),
+            fetch: (request) => options.auth.authenticatedFetch(request),
         });
 
     return {
         async getCurrentUser(): Promise<UserProfile> {
             const user = await bkper.getUser();
             return {
-                displayName: user.getName() || user.getFullName() || 'there',
+                displayName: user.getName() || user.getFullName() || "there",
             };
         },
 
-        async listBooksDirect(): Promise<BookListItem[]> {
+        async listBooksDirect(): Promise<Array<BookListItem>> {
             const books = await bkper.getBooks();
             return books.map(toBookListItem);
         },

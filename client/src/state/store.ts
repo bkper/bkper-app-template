@@ -1,6 +1,6 @@
-import type { ReactiveControllerHost } from 'lit';
+import type { ReactiveControllerHost } from "lit";
 
-const CHANGE = 'change';
+const CHANGE = "change";
 const values = new WeakMap<Store, Map<string, unknown>>();
 const notify = (store: Store) => store.dispatchEvent(new Event(CHANGE));
 
@@ -26,8 +26,12 @@ export function reactive(proto: Store, name: string): void {
         },
         set(this: Store, value: unknown) {
             let own = values.get(this);
-            if (!own) values.set(this, (own = new Map()));
-            if (own.has(name) && Object.is(own.get(name), value)) return;
+            if (!own) {
+                values.set(this, (own = new Map<string, unknown>()));
+            }
+            if (own.has(name) && Object.is(own.get(name), value)) {
+                return;
+            }
             own.set(name, value);
             notify(this);
         },
@@ -38,16 +42,20 @@ export function reactive(proto: Store, name: string): void {
  * Render `host` again whenever one of the `stores` changes, while it is connected. `stores` is
  * read on connection, so a component can register this before it is given its state.
  */
-export function watch(host: ReactiveControllerHost, stores: () => readonly Store[]): void {
+export function watch(host: ReactiveControllerHost, stores: () => ReadonlyArray<Store>): void {
     const update = () => host.requestUpdate();
-    let watched: readonly Store[] = [];
+    let watched: ReadonlyArray<Store> = [];
     host.addController({
         hostConnected: () => {
             watched = stores();
-            for (const store of watched) store.addEventListener(CHANGE, update);
+            for (const store of watched) {
+                store.addEventListener(CHANGE, update);
+            }
         },
         hostDisconnected: () => {
-            for (const store of watched) store.removeEventListener(CHANGE, update);
+            for (const store of watched) {
+                store.removeEventListener(CHANGE, update);
+            }
             watched = [];
         },
     });
@@ -58,7 +66,7 @@ export function on(
     host: ReactiveControllerHost,
     store: () => EventTarget,
     type: string,
-    listener: (event: Event) => void
+    listener: (event: Event) => void,
 ): void {
     let target: EventTarget | undefined;
     host.addController({

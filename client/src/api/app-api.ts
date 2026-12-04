@@ -1,43 +1,38 @@
-import createClient from 'openapi-fetch';
-import type {
-    BalanceSummary,
-    BookBalancesResponse,
-    ErrorResponse,
-    paths,
-    PingResponse,
-} from './generated/types';
+import createClient from "openapi-fetch";
+import type { BalanceSummary, BookBalancesResponse, ErrorResponse, paths, PingResponse } from "./generated/types";
 
 export type { BalanceSummary, BookBalancesResponse, PingResponse };
 export type ApiErrorResponse = ErrorResponse;
 
 export interface AppApiOptions {
-    baseUrl?: string;
+    baseUrl: string;
     fetch: (input: Request) => Promise<Response>;
 }
 
 export class AppApiError extends Error {
-    constructor(
-        message: string,
-        readonly status: number,
-        readonly code?: string
-    ) {
-        super(message);
-        this.name = 'AppApiError';
-    }
-}
+    readonly status: number;
+    readonly code: string | undefined;
 
-function isObject(value: unknown): value is Record<string, unknown> {
-    return typeof value === 'object' && value !== null;
+    constructor(message: string, status: number, code?: string) {
+        super(message);
+        this.name = "AppApiError";
+        this.status = status;
+        this.code = code;
+    }
 }
 
 function readApiErrorResponse(value: unknown): ApiErrorResponse | undefined {
-    if (!isObject(value) || value.success !== false || !isObject(value.error)) {
+    if (typeof value !== "object" || value === null || !("success" in value) || value.success !== false) {
+        return undefined;
+    }
+    if (!("error" in value) || typeof value.error !== "object" || value.error === null) {
         return undefined;
     }
 
-    const code = value.error.code;
-    const message = value.error.message;
-    if (typeof code !== 'string' || typeof message !== 'string') {
+    const error = value.error;
+    const code = "code" in error ? error.code : undefined;
+    const message = "message" in error ? error.message : undefined;
+    if (typeof code !== "string" || typeof message !== "string") {
         return undefined;
     }
 
@@ -62,10 +57,7 @@ function toAppApiError(error: unknown, response: Response): AppApiError {
 
 function requireData<T>(data: T | undefined, response: Response): T {
     if (data === undefined) {
-        throw new AppApiError(
-            `Server API returned empty ${response.status} response`,
-            response.status
-        );
+        throw new AppApiError(`Server API returned empty ${response.status} response`, response.status);
     }
     return data;
 }
@@ -78,7 +70,7 @@ export function createAppApi(options: AppApiOptions) {
 
     return {
         async ping(): Promise<PingResponse> {
-            const { data, error, response } = await client.GET('/api/v1/ping');
+            const { data, error, response } = await client.GET("/api/v1/ping");
             if (error) {
                 throw toAppApiError(error, response);
             }
@@ -86,7 +78,7 @@ export function createAppApi(options: AppApiOptions) {
         },
 
         async getBookBalances(bookId: string): Promise<BookBalancesResponse> {
-            const { data, error, response } = await client.GET('/api/v1/books/{bookId}/balances', {
+            const { data, error, response } = await client.GET("/api/v1/books/{bookId}/balances", {
                 params: { path: { bookId } },
             });
             if (error) {

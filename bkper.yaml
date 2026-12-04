@@ -29,4 +29,4 @@ deployment:
     services:
         - KV
     secrets: []
-    compatibility_date: '2026-01-28'
+    compatibility_date: "2026-01-28"

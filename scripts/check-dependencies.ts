@@ -1,7 +1,7 @@
-import { existsSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
-import { resolve } from 'node:path';
-import { spawnSync } from 'node:child_process';
+import { existsSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { resolve } from "node:path";
+import { spawnSync } from "node:child_process";
 
 export interface DependencyCheckOptions {
     projectRoot?: string | URL;
@@ -14,18 +14,14 @@ export interface DependencyCheckResult {
 }
 
 function pathFromRoot(value: string | URL | undefined): string {
-    if (value instanceof URL) {
-        return fileURLToPath(value);
-    }
-
-    return resolve(value ?? process.cwd());
+    return typeof value === "object" ? fileURLToPath(value) : resolve(value ?? process.cwd());
 }
 
 function validateInstalledDependencies(projectRoot: string): boolean {
-    const npmCommand = process.platform === 'win32' ? 'npm.cmd' : 'npm';
-    const result = spawnSync(npmCommand, ['ls', '--depth=0', '--silent'], {
+    const npmCommand = process.platform === "win32" ? "npm.cmd" : "npm";
+    const result = spawnSync(npmCommand, ["ls", "--depth=0", "--silent"], {
         cwd: projectRoot,
-        stdio: 'ignore',
+        stdio: "ignore",
     });
 
     return result.status === 0;
@@ -34,18 +30,13 @@ function validateInstalledDependencies(projectRoot: string): boolean {
 function setupRequired(): DependencyCheckResult {
     return {
         ok: false,
-        message: [
-            'Dependencies are missing or out of date.',
-            '',
-            'Run: npm install',
-            'Then: npm run dev',
-        ].join('\n'),
+        message: ["Dependencies are missing or out of date.", "", "Run: npm install", "Then: npm run dev"].join("\n"),
     };
 }
 
 export function checkDependencies(options: DependencyCheckOptions = {}): DependencyCheckResult {
     const projectRoot = pathFromRoot(options.projectRoot);
-    if (!existsSync(resolve(projectRoot, 'node_modules'))) {
+    if (!existsSync(resolve(projectRoot, "node_modules"))) {
         return setupRequired();
     }
 

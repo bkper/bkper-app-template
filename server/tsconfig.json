@@ -1,15 +1,9 @@
 {
+    "extends": "../tsconfig.base.json",
     "compilerOptions": {
-        "target": "ES2022",
-        "module": "ESNext",
-        "moduleResolution": "bundler",
-        "strict": true,
-        "esModuleInterop": true,
-        "skipLibCheck": true,
-        "sourceMap": true,
-        "noEmit": true,
+        "lib": ["es2024", "webworker"],
         "types": ["@bkper/bkper-api-types"],
-        "lib": ["ES2022", "WebWorker"]
+        "resolveJsonModule": true
     },
-    "include": ["src/**/*.ts", "../env.d.ts"]
+    "include": ["src", "test", "../env.d.ts"]
 }

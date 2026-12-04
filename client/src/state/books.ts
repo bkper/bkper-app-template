@@ -1,8 +1,8 @@
-import type { BalanceSummary, BookListItem, BookService } from '../services/book-service';
-import type { Route } from './route';
-import { reactive, Store } from './store';
+import type { BalanceSummary, BookListItem, BookService } from "../services/book-service";
+import type { Route } from "./route";
+import { reactive, Store } from "./store";
 
-const INITIAL_DATA_ERROR = 'Could not load your Bkper data. Please reload and try again.';
+const INITIAL_DATA_ERROR = "Could not load your Bkper data. Please reload and try again.";
 
 /**
  * The signed-in person's Books and the selected Book's balances. The route says which Book is
@@ -11,19 +11,21 @@ const INITIAL_DATA_ERROR = 'Could not load your Bkper data. Please reload and tr
 export class Books extends Store {
     @reactive loading = true;
     @reactive appError: string | null = null;
-    @reactive userDisplayName = '';
-    @reactive books: BookListItem[] = [];
+    @reactive userDisplayName = "";
+    @reactive books: Array<BookListItem> = [];
     @reactive bookName: string | null = null;
     @reactive selectedBookError: string | null = null;
-    @reactive balanceContainers: BalanceSummary[] = [];
+    @reactive balanceContainers: Array<BalanceSummary> = [];
     private listed = false;
+    private readonly bookService: BookService;
+    private readonly route: Route;
+    private readonly logger: Pick<Console, "error">;
 
-    constructor(
-        private readonly bookService: BookService,
-        private readonly route: Route,
-        private readonly logger: Pick<Console, 'error'>
-    ) {
+    constructor(bookService: BookService, route: Route, logger: Pick<Console, "error">) {
         super();
+        this.bookService = bookService;
+        this.route = route;
+        this.logger = logger;
     }
 
     /** Load the person and what the URL selects, once signed in. */
@@ -35,7 +37,7 @@ export class Books extends Store {
             this.userDisplayName = user.displayName;
             await this.show();
         } catch (error) {
-            this.fail('Error loading data:', error);
+            this.fail("Error loading data:", error);
         } finally {
             this.loading = false;
         }
@@ -47,7 +49,7 @@ export class Books extends Store {
         try {
             await this.show();
         } catch (error) {
-            this.fail('Error loading data:', error);
+            this.fail("Error loading data:", error);
         }
     }
 
@@ -61,14 +63,20 @@ export class Books extends Store {
     /** Load what the route selects, showing the loading state until the latest selection answers. */
     private async show(): Promise<void> {
         const bookId = this.route.bookId;
-        if (!bookId && this.listed) return;
+        if (!bookId && this.listed) {
+            return;
+        }
         this.loading = true;
         try {
-            if (bookId) return await this.loadBook(bookId);
+            if (bookId) {
+                return await this.loadBook(bookId);
+            }
             this.books = await this.bookService.listBooksDirect();
             this.listed = true;
         } finally {
-            if (this.route.bookId === bookId) this.loading = false;
+            if (this.route.bookId === bookId) {
+                this.loading = false;
+            }
         }
     }
 
@@ -79,12 +87,16 @@ export class Books extends Store {
         try {
             const payload = await this.bookService.getBookBalances(bookId);
             // Another Book may have been selected meanwhile; it shows its own.
-            if (this.route.bookId !== bookId) return;
+            if (this.route.bookId !== bookId) {
+                return;
+            }
             this.bookName = payload.book.name;
             this.balanceContainers = payload.balances;
         } catch (error) {
-            if (this.route.bookId !== bookId) return;
-            this.logger.error('Error loading book from server API:', error);
+            if (this.route.bookId !== bookId) {
+                return;
+            }
+            this.logger.error("Error loading book from server API:", error);
             this.selectedBookError = toErrorMessage(error);
         }
     }

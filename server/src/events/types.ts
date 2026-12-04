@@ -1,5 +1,5 @@
 export interface EventResult {
-    result?: string | string[] | boolean;
+    result?: string | Array<string> | boolean;
     error?: string;
     warning?: string;
 }

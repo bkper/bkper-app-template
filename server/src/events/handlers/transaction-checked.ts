@@ -1,18 +1,15 @@
-import { Book } from 'bkper-js';
-import { createPercentageDraft } from '../../services/transaction-draft-service.js';
-import type { EventResult } from '../types.js';
+import type { Book } from "bkper-js";
+import { createPercentageDraft } from "../../services/transaction-draft-service.js";
+import type { EventResult } from "../types.js";
 
-const APP_AGENT_ID = 'my-app';
+const APP_AGENT_ID = "my-app";
 
 /**
  * Handles TRANSACTION_CHECKED events.
  *
  * This adapter reads the event payload and delegates the app behavior to the service layer.
  */
-export async function handleTransactionChecked(
-    book: Book,
-    event: bkper.Event
-): Promise<EventResult> {
+export async function handleTransactionChecked(book: Book, event: bkper.Event): Promise<EventResult> {
     if (event.agent?.id === APP_AGENT_ID) {
         return { result: false };
     }
@@ -27,7 +24,7 @@ export async function handleTransactionChecked(
         return { result: false };
     }
 
-    const originalDescription = transactionPayload.description || 'transaction';
+    const originalDescription = transactionPayload.description || "transaction";
     const originalDate = transactionPayload.date;
     const fromAccount = transactionPayload.creditAccount;
     const toAccount = transactionPayload.debitAccount;

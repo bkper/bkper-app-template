@@ -1,18 +1,17 @@
-import {
-    createAuthSession,
-    type AuthSession,
-    type AuthSessionCallbacks,
-} from '../auth/auth-session';
-import { createBookService, type BookService } from '../services/book-service';
-import { Books } from './books';
-import { Navigation, Route, type RoutePage } from './route';
+import { createAuthSession } from "../auth/auth-session";
+import type { AuthSession, AuthSessionCallbacks } from "../auth/auth-session";
+import { createBookService } from "../services/book-service";
+import type { BookService } from "../services/book-service";
+import { Books } from "./books";
+import { Route } from "./route";
+import type { RoutePage } from "./route";
 
 export interface AppStateOptions {
     page?: RoutePage;
     embedded?: boolean;
     createAuthSession?: (callbacks: AuthSessionCallbacks) => AuthSession;
     createBookService?: (auth: AuthSession) => BookService;
-    logger?: Pick<Console, 'error'>;
+    logger?: Pick<Console, "error">;
 }
 
 /** Creates the app's stores and wires them together. Components get it as their `state`. */
@@ -27,22 +26,22 @@ export class AppState {
         this.route = new Route(page, options.embedded ?? window.parent !== window);
         this.auth = (options.createAuthSession ?? createAuthSession)({
             onLoginSuccess: () => this.books.load(),
-            onError: error => this.books.fail('Auth error:', error),
+            onError: (error) => this.books.fail("Auth error:", error),
         });
         const bookService = (options.createBookService ?? createService)(this.auth);
         this.books = new Books(bookService, this.route, options.logger ?? console);
         // Back or Forward shows what the URL selects.
-        this.route.addEventListener('navigate', event => {
-            if (event instanceof Navigation) void this.books.select(event.bookId);
-        });
+        this.route.onNavigate((bookId) => void this.books.select(bookId));
     }
 
     /** Follow Back and Forward, and sign in the first time. */
     connect(): void {
         this.route.connect();
-        if (this.started) return;
+        if (this.started) {
+            return;
+        }
         this.started = true;
-        this.auth.init().catch(error => this.books.fail('Auth error:', error));
+        this.auth.init().catch((error: unknown) => this.books.fail("Auth error:", error));
     }
     disconnect(): void {
         this.route.disconnect();

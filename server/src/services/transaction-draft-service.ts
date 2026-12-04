@@ -1,4 +1,5 @@
-import { Book, Transaction } from 'bkper-js';
+import type { Book } from "bkper-js";
+import { Transaction } from "bkper-js";
 
 const DEFAULT_PERCENTAGE = 0.2;
 
@@ -22,9 +23,7 @@ export interface PercentageDraftResult {
  * Creates a draft that moves a percentage of the original resources
  * between the same origin and destination accounts.
  */
-export async function createPercentageDraft(
-    input: PercentageDraftInput
-): Promise<PercentageDraftResult> {
+export async function createPercentageDraft(input: PercentageDraftInput): Promise<PercentageDraftResult> {
     const percentage = input.percentage ?? DEFAULT_PERCENTAGE;
     const amount = input.amount * percentage;
     const description = `${formatPercentage(percentage)} of ${input.description}`;
@@ -51,5 +50,5 @@ function formatPercentage(percentage: number): string {
         return `${value}%`;
     }
 
-    return `${value.toFixed(2).replace(/\.?0+$/, '')}%`;
+    return `${value.toFixed(2).replace(/\.?0+$/, "")}%`;
 }

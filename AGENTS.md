@@ -133,7 +133,7 @@ Before considering a code change complete:
 npm run check
 ```
 
-The quality review covers design concerns that automated checks cannot prove. The root check validates the guidance markers, regenerates derived API/environment types, typechecks and tests the app against them, verifies production builds, checks formatting, and fails if tracked generated files are stale.
+The quality review covers design concerns that automated checks cannot prove. The root check validates the guidance markers, regenerates derived API/environment types, lints and type-checks the app against them (oxlint on tsrs), tests it, verifies production builds, checks formatting, and fails if tracked generated files are stale.
 
 Unit tests must inject or mock Bkper clients and `fetch`; never read from or write to live Books. Mirror `src/` boundaries under each package's `test/` directory, while keeping package-wide setup and composition tests at the test root.
 

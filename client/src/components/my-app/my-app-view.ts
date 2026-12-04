@@ -1,14 +1,14 @@
-import { LitElement, html } from 'lit';
-import { customElement } from 'lit/decorators.js';
-import type { BalanceSummary, BookListItem } from '../../services/book-service';
-import { AppState } from '../../state/app-state';
-import type { Books } from '../../state/books';
-import { watch } from '../../state/store';
-import { myAppCSS } from './my-app-css';
+import { LitElement, html } from "lit";
+import { customElement } from "lit/decorators.js";
+import type { BalanceSummary, BookListItem } from "../../services/book-service";
+import { AppState } from "../../state/app-state";
+import type { Books } from "../../state/books";
+import { watch } from "../../state/store";
+import { myAppCSS } from "./my-app-css";
 
-@customElement('my-app')
+@customElement("my-app")
 export class MyApp extends LitElement {
-    static styles = myAppCSS;
+    static override styles = myAppCSS;
 
     readonly state = new AppState();
 
@@ -17,17 +17,17 @@ export class MyApp extends LitElement {
         watch(this, () => [this.state.route, this.state.books]);
     }
 
-    connectedCallback(): void {
+    override connectedCallback(): void {
         super.connectedCallback();
         this.state.connect();
     }
 
-    disconnectedCallback(): void {
+    override disconnectedCallback(): void {
         super.disconnectedCallback();
         this.state.disconnect();
     }
 
-    render() {
+    override render() {
         const state = this.state.books;
 
         if (state.loading) {
@@ -46,9 +46,7 @@ export class MyApp extends LitElement {
         if (state.appError) {
             return html`
                 <div class="container">
-                    <wa-card appearance="outlined">
-                        ${this.renderCallout(state.appError, 'danger')}
-                    </wa-card>
+                    <wa-card appearance="outlined"> ${this.renderCallout(state.appError, "danger")} </wa-card>
                 </div>
             `;
         }
@@ -74,12 +72,8 @@ export class MyApp extends LitElement {
                     </div>
                     ${
                         state.books.length === 0
-                            ? this.renderCallout('No books found')
-                            : html`
-                                  <div class="book-list">
-                                      ${state.books.map(this.renderBookButton)}
-                                  </div>
-                              `
+                            ? this.renderCallout("No books found")
+                            : html` <div class="book-list">${state.books.map(this.renderBookButton)}</div> `
                     }
                 </wa-card>
             </div>
@@ -103,17 +97,17 @@ export class MyApp extends LitElement {
                         <h1>
                             ${
                                 state.selectedBookError
-                                    ? 'Could not load selected book'
-                                    : (state.bookName ?? 'Selected book')
+                                    ? "Could not load selected book"
+                                    : (state.bookName ?? "Selected book")
                             }
                         </h1>
-                        <p class="subtitle">${state.selectedBookError ? bookId : 'Accounts'}</p>
+                        <p class="subtitle">${state.selectedBookError ? bookId : "Accounts"}</p>
                     </div>
                     ${
                         state.selectedBookError
-                            ? this.renderCallout(state.selectedBookError, 'danger')
+                            ? this.renderCallout(state.selectedBookError, "danger")
                             : state.balanceContainers.length === 0
-                              ? this.renderCallout('No accounts found')
+                              ? this.renderCallout("No accounts found")
                               : html`
                                     <div class="balance-list">
                                         ${state.balanceContainers.map(this.renderBalanceRow)}
@@ -146,15 +140,13 @@ export class MyApp extends LitElement {
         </div>
     `;
 
-    private renderCallout(message: string, variant: 'neutral' | 'danger' = 'neutral') {
-        return html`
-            <wa-callout variant=${variant} appearance="outlined" size="s">${message}</wa-callout>
-        `;
+    private renderCallout(message: string, variant: "neutral" | "danger" = "neutral") {
+        return html` <wa-callout variant=${variant} appearance="outlined" size="s">${message}</wa-callout> `;
     }
 }
 
 declare global {
     interface HTMLElementTagNameMap {
-        'my-app': MyApp;
+        "my-app": MyApp;
     }
 }
