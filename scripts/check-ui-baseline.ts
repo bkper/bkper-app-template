@@ -129,6 +129,30 @@ async function checkThemeInitOrder(projectRoot: string): Promise<Array<string>> 
     return [];
 }
 
+async function checkStaticShell(projectRoot: string): Promise<Array<string>> {
+    const html = await readTextFile(projectRoot, "client/index.html");
+    if (html === undefined) {
+        return [];
+    }
+
+    const app = html.match(/<(\w+)\b[^>]*\bid\s*=\s*(["']?)app\2(?=[\s/>])[^>]*>(\s*<\/\1\s*>)?/i);
+    if (app === null) {
+        return ['client/index.html must have the element the app mounts in, <div id="app">'];
+    }
+
+    if (app[3] !== undefined) {
+        return [
+            [
+                "#app in client/index.html is empty, so nothing shows until the app's script has loaded and run.",
+                "Keep a static shell of the app's first screen in it: plain HTML styled by client/src/styles.css, with no wa-* elements,",
+                "since they are not defined before the script runs. The app replaces the shell when it mounts.",
+            ].join("\n"),
+        ];
+    }
+
+    return [];
+}
+
 async function checkWebAwesomeKit(projectRoot: string): Promise<Array<string>> {
     const kit = await readTextFile(projectRoot, WEB_AWESOME_KIT);
     if (kit === undefined) {
@@ -155,6 +179,7 @@ export async function checkUiBaseline(projectRootInput?: string | URL): Promise<
         checkSyncedSkills(projectRoot),
         checkStyleImports(projectRoot),
         checkThemeInitOrder(projectRoot),
+        checkStaticShell(projectRoot),
         checkWebAwesomeKit(projectRoot),
     ]);
 

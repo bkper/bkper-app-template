@@ -54,7 +54,7 @@ async function createValidProjectFixture(): Promise<string> {
             '<script src="https://cdn.example/theme-init.global.js"></script>',
             '<script type="module" src="/src/main.ts"></script>',
             "</head>",
-            "<body></body>",
+            '<body><div id="app"><div class="app-shell">Loading...</div></div></body>',
             "</html>",
         ].join("\n"),
     );
@@ -98,6 +98,43 @@ describe("checkUiBaseline", () => {
         const failures = await checkUiBaseline(root);
 
         expect(failures.join("\n")).toContain("client/index.html must load theme-init.global.js before /src/main.ts");
+    });
+
+    it("fails with useful guidance when #app in client/index.html is empty", async () => {
+        const root = await createValidProjectFixture();
+        await writeFixtureFile(
+            root,
+            "client/index.html",
+            [
+                '<script src="https://cdn.example/theme-init.global.js"></script>',
+                '<script type="module" src="/src/main.ts"></script>',
+                '<body><div id="app">\n    </div></body>',
+            ].join("\n"),
+        );
+
+        const failures = await checkUiBaseline(root);
+
+        expect(failures.join("\n")).toContain("#app in client/index.html is empty");
+        expect(failures.join("\n")).toContain("static shell of the app's first screen");
+    });
+
+    it("fails when client/index.html has no #app", async () => {
+        const root = await createValidProjectFixture();
+        await writeFixtureFile(
+            root,
+            "client/index.html",
+            [
+                '<script src="https://cdn.example/theme-init.global.js"></script>',
+                '<script type="module" src="/src/main.ts"></script>',
+                "<body></body>",
+            ].join("\n"),
+        );
+
+        const failures = await checkUiBaseline(root);
+
+        expect(failures.join("\n")).toContain(
+            'client/index.html must have the element the app mounts in, <div id="app">',
+        );
     });
 
     it("fails when Web Awesome theme CSS or design tokens are missing", async () => {

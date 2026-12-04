@@ -125,6 +125,32 @@ h1 {
     color: var(--bkper-color-neutral);
 }
 
+/* The static shell in index.html: the loading card, drawn without Web Awesome until the app mounts. */
+.shell-card {
+    padding: var(--bkper-spacing-large);
+    border: var(--bkper-border);
+    border-radius: var(--wa-panel-border-radius);
+    background: var(--bkper-color-background);
+    box-shadow: var(--wa-shadow-s);
+}
+
+.shell-spinner {
+    flex: none;
+    width: 1em;
+    height: 1em;
+    box-sizing: border-box;
+    border: 2px solid var(--wa-color-neutral-fill-normal);
+    border-top-color: var(--wa-color-brand-fill-loud);
+    border-radius: 50%;
+    animation: shell-spin 1s linear infinite;
+}
+
+@keyframes shell-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
 .back-action {
     justify-self: start;
 }
