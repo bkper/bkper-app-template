@@ -73,6 +73,15 @@ h1 {
 .book-button::part(button) {
     width: 100%;
     justify-content: flex-start;
+    height: auto;
+    min-height: var(--wa-form-control-height);
+    padding-block: var(--bkper-spacing-x-small);
+    white-space: normal;
+}
+
+.book-button::part(label) {
+    flex: 1 1 auto;
+    min-width: 0;
 }
 
 .book-button-content,
@@ -86,8 +95,10 @@ h1 {
 
 .book-name,
 .balance-name {
+    min-width: 0;
     font-weight: var(--bkper-font-weight-bold);
     text-align: left;
+    overflow-wrap: anywhere;
 }
 
 .balance-row {
