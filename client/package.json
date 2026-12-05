@@ -25,7 +25,7 @@
         "@bkper/bkper-api-types": "^5.49.0",
         "@effect/platform-node": "4.2.0",
         "@effect/ui-devtools": "4.2.0",
-        "happy-dom": "^20.11.2",
+        "happy-dom": "^21.0.4",
         "vite": "8.4.1"
     }
 }
