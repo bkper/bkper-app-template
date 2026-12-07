@@ -55,7 +55,7 @@ function missingSkillMessage(relativePath: string): string {
         `Missing ${relativePath}`,
         "",
         "Run:",
-        "  npm run agent:skills",
+        "  bun run agent:skills",
         "",
         "Agents changing UI should load:",
         "  .agents/skills/webawesome/SKILL.md",

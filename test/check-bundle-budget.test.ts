@@ -81,7 +81,7 @@ describe("checkBundleBudget", () => {
 
         const budget = await checkBundleBudget(root);
 
-        expect(budget.failures.join("\n")).toContain("npm run build:client");
+        expect(budget.failures.join("\n")).toContain("bun run build:client");
     });
 
     it("fails when index.html loads a script missing from the build", async () => {

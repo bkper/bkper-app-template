@@ -11,7 +11,7 @@ The app is written in Effect: an Effect `HttpApi` contract shared by an Effect W
 
 - `node_modules/effect/AGENTS.md`, including the HttpApi examples it links.
 - For client work, the Effect UI guides that file links under "Building user interfaces with `effect/ui`": `node_modules/effect/ai-docs/src/90_ui/01_basics/LLMS.md` first, then each guide for the task at hand (`node_modules/effect/ai-docs/src/90_ui/*/LLMS.md`) and the examples it links.
-- For UI work, `.agents/skills/webawesome/SKILL.md` and `.agents/skills/webawesome-design/SKILL.md`, synced from the installed Web Awesome by `npm run agent:skills`.
+- For UI work, `.agents/skills/webawesome/SKILL.md` and `.agents/skills/webawesome-design/SKILL.md`, synced from the installed Web Awesome by `bun run agent:skills`.
 
 Follow upstream Effect and Effect UI conventions: name a file after its main export (PascalCase for classes, services, Schemas and components, such as `AppApi.ts` and `BooksPage.ts`; lowercase for plain modules, such as `routes.ts` and `main.ts`), let the folder show its role, and name Effect UI messages as its guide does.
 
@@ -26,7 +26,7 @@ Treat the app API as a first-class product surface:
 
 ## Layer map
 
-Three npm workspaces:
+Three Bun workspaces:
 
 ```text
 shared/src/          — the contract both sides import
@@ -50,20 +50,20 @@ Imports flow one way: client and server import `shared/` and never each other; `
 
 ## Enforced checks
 
-`npm run check` is the single gate. It runs:
+`bun run check` is the single gate. It runs:
 
-- `npm run check:agent-guidance` — both marker pairs of this file, once each, in order.
-- `npm run agent:skills` — Web Awesome agent skills synced from the installed package.
-- `npm run check:generate` and `npm run check:generated` — `bkper app build` output: committed `env.d.ts` and `.dev.vars.example` are current.
-- `npm run check:format` — oxfmt (`.oxfmtrc.json`); fix with `npm run format`.
-- `npm run check:lint` — oxlint with the Cloudflare and Effect strict presets, type-checked on tsrs, warnings denied (`oxlint.config.ts`, `tsconfig.base.json`).
+- `bun run check:agent-guidance` — both marker pairs of this file, once each, in order.
+- `bun run agent:skills` — Web Awesome agent skills synced from the installed package.
+- `bun run check:generate` and `bun run check:generated` — `bkper app build` output: committed `env.d.ts` and `.dev.vars.example` are current.
+- `bun run check:format` — oxfmt (`.oxfmtrc.json`); fix with `bun run format`.
+- `bun run check:lint` — oxlint with the Cloudflare and Effect strict presets, type-checked on tsrs, warnings denied (`oxlint.config.ts`, `tsconfig.base.json`).
 - Module boundaries in `oxlint.config.ts` — `no-restricted-imports` and `no-restricted-globals` per folder; each message says what to do instead.
 - `no-await-in-loop` in `oxlint.config.ts` — batch requests or run them in parallel; a loop that must stay sequential disables it on that line with the reason.
-- `npm run check:test-presence` — each component, query, and HttpApi group handler has a test beside it.
-- `npm run check:test` — Vitest in every workspace, including the OpenAPI snapshot `server/src/api/openapi.snapshot.json`.
-- `npm run check:build` — client production build.
-- `npm run check:bundle` — the JavaScript the first screen loads stays under its brotli budget in `scripts/check-bundle-budget.ts`; load later screens lazily instead of raising it.
-- `npm run check:ui` — UI baseline: Web Awesome and `@bkper/web-design` dependencies, theme CSS, theme script before the app entry, a static shell in `#app` of `client/index.html`, `client/src/kit/web-awesome.ts`.
+- `bun run check:test-presence` — each component, query, and HttpApi group handler has a test beside it.
+- `bun run check:test` — Vitest in every workspace, including the OpenAPI snapshot `server/src/api/openapi.snapshot.json`.
+- `bun run check:build` — client production build.
+- `bun run check:bundle` — the JavaScript the first screen loads stays under its brotli budget in `scripts/check-bundle-budget.ts`; load later screens lazily instead of raising it.
+- `bun run check:ui` — UI baseline: Web Awesome and `@bkper/web-design` dependencies, theme CSS, theme script before the app entry, a static shell in `#app` of `client/index.html`, `client/src/kit/web-awesome.ts`.
 
 Never loosen a lint rule, tsconfig flag, or test to get green. A lint exception needs its reason written next to it in `oxlint.config.ts`.
 
@@ -128,10 +128,12 @@ Keep `README.md` focused on end users: it appears on the app listing. Include co
 
 ## Development
 
+Requires Node.js (`.nvmrc`) and Bun (`npm install -g bun`): Bun installs dependencies and runs scripts; Vite, Vitest, and the `bkper` CLI run on Node.
+
 ```bash
 bkper auth login
-npm install
-npm run dev
+bun install
+bun run dev
 ```
 
 This runs `vite dev` (client with HMR and Effect UI DevTools) and `bkper app dev` (one Miniflare Worker, plus an event tunnel when events are configured).
@@ -141,19 +143,19 @@ This runs `vite dev` (client with HMR and Effect UI DevTools) and `bkper app dev
 Before considering a code change complete:
 
 1. Review the changed code against the Bkper App Quality Guidelines and the judgment rules above.
-2. Run `npm run check`.
+2. Run `bun run check`.
 3. For UI changes, look at the running app in light and dark themes.
 
 ## Build and deploy
 
 ```bash
-npm run deploy:preview # local build + explicit preview deployment
-npm run deploy         # local build + explicit production deployment
+bun run deploy:preview # local build + explicit preview deployment
+bun run deploy         # local build + explicit production deployment
 ```
 
 Git push never deploys. Managed sync/deploy safely push a clean committed attached branch and deployment verifies that exact remote commit before uploading the existing local build. This is best-effort source provenance, not reproducible remote CI. External and monorepo workflows retain direct upload behavior.
 
-For a managed rollback, create an attached `rollback/<name>` branch at the selected commit, build locally, and deploy explicitly. To clone managed source, run `bkper app clone <appId> [path]`, enter the clone, and run `npm install`; clone never executes repository lifecycle scripts.
+For a managed rollback, create an attached `rollback/<name>` branch at the selected commit, build locally, and deploy explicitly. To clone managed source, run `bkper app clone <appId> [path]`, enter the clone, and run `bun install`; clone never executes repository lifecycle scripts.
 
 Build output: client → `dist/client/`, Worker bundle → `dist/server/`.
 <!-- APP_STANDARDS:END -->
@@ -239,11 +241,11 @@ deployment:
 
 | Command | Does |
 | ------- | ---- |
-| `npm run dev` | Client and Worker locally |
-| `npm run check` | Every check (the gate) |
-| `npm test` | Tests of every workspace |
-| `npm run lint` | oxlint with type-check |
-| `npm run typecheck` | tsrs type-check only |
-| `npm run format` | Format with oxfmt |
-| `npm run build` | Type-check and build client and Worker |
+| `bun run dev` | Client and Worker locally |
+| `bun run check` | Every check (the gate) |
+| `bun run test` | Tests of every workspace (`bun test` is Bun's own runner, not this script) |
+| `bun run lint` | oxlint with type-check |
+| `bun run typecheck` | tsrs type-check only |
+| `bun run format` | Format with oxfmt |
+| `bun run build` | Type-check and build client and Worker |
 <!-- APP_SPECIFICS:END -->

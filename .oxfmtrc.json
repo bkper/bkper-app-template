@@ -4,7 +4,6 @@
     "ignorePatterns": [
         "dist/**",
         ".agents/**",
-        "package-lock.json",
         "*.md",
         "env.d.ts",
         ".dev.vars.example",

@@ -10,35 +10,35 @@
     "scripts": {
         "clean": "rimraf node_modules dist shared/node_modules client/node_modules client/dist server/node_modules server/dist",
         "predev": "node scripts/check-dependencies.ts",
-        "dev": "concurrently \"npm run dev:client\" \"npm run dev:server\"",
-        "dev:client": "npm run dev --workspace client",
+        "dev": "concurrently \"bun run dev:client\" \"bun run dev:server\"",
+        "dev:client": "bun run --filter ./client dev",
         "dev:server": "bkper app dev",
         "agent:skills": "tsx scripts/sync-agent-skills.ts",
-        "check": "npm run check:agent-guidance && npm run agent:skills && npm run check:generate && npm run check:format && npm run check:lint && npm run check:test-presence && npm run check:test && npm run check:build && npm run check:bundle && npm run check:ui && npm run check:generated",
+        "check": "bun run check:agent-guidance && bun run agent:skills && bun run check:generate && bun run check:format && bun run check:lint && bun run check:test-presence && bun run check:test && bun run check:build && bun run check:bundle && bun run check:ui && bun run check:generated",
         "check:agent-guidance": "tsx scripts/check-agent-guidance.ts",
-        "check:generate": "npm run build:server",
+        "check:generate": "bun run build:server",
         "check:format": "oxfmt --check",
-        "check:lint": "npm run lint",
-        "check:test": "npm test",
+        "check:lint": "bun run lint",
+        "check:test": "bun run test",
         "check:test-presence": "tsx scripts/check-test-presence.ts",
-        "check:build": "npm run build:client",
+        "check:build": "bun run build:client",
         "check:bundle": "tsx scripts/check-bundle-budget.ts",
         "check:generated": "git diff --exit-code -- env.d.ts .dev.vars.example",
         "check:ui": "tsx scripts/check-ui-baseline.ts",
-        "postinstall": "npm run agent:skills",
+        "postinstall": "bun run agent:skills",
         "format": "oxfmt",
         "lint": "effect-tsgo oxlint --deny-warnings",
         "typecheck": "effect-tsgo tsrs -b tsconfig.json",
-        "build": "npm run typecheck && npm run build:client && npm run build:server",
-        "build:client": "npm run build --workspace client",
+        "build": "bun run typecheck && bun run build:client && bun run build:server",
+        "build:client": "bun run --filter ./client build",
         "build:server": "bkper app build",
-        "test": "npm run test:scripts && npm run test:shared && npm run test:client && npm run test:server",
+        "test": "bun run test:scripts && bun run test:shared && bun run test:client && bun run test:server",
         "test:scripts": "vitest run",
-        "test:shared": "npm test --workspace shared",
-        "test:client": "npm test --workspace client",
-        "test:server": "npm test --workspace server",
-        "deploy": "npm run build && bkper app sync && bkper app deploy",
-        "deploy:preview": "npm run build && bkper app sync && bkper app deploy --preview"
+        "test:shared": "bun run --filter ./shared test",
+        "test:client": "bun run --filter ./client test",
+        "test:server": "bun run --filter ./server test",
+        "deploy": "bun run build && bkper app sync && bkper app deploy",
+        "deploy:preview": "bun run build && bkper app sync && bkper app deploy --preview"
     },
     "devDependencies": {
         "@cloudflare/oxlint-config": "0.2.0",
@@ -64,7 +64,6 @@
         }
     },
     "engines": {
-        "node": ">=22.19.0",
-        "npm": ">=10"
+        "node": ">=22.19.0"
     }
 }

@@ -9,7 +9,7 @@ dist/
 .agents/skills/webawesome/
 .agents/skills/webawesome-design/
 
-# Commit package-lock.json for reproducible npm installs.
+# Commit bun.lock for reproducible installs.
 
 # Wrangler
 .wrangler/

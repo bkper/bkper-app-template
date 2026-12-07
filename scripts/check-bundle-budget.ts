@@ -64,7 +64,7 @@ export async function checkBundleBudget(
             files: [],
             bytes: 0,
             limit,
-            failures: [`Missing ${CLIENT_DIST}/index.html: run npm run build:client first`],
+            failures: [`Missing ${CLIENT_DIST}/index.html: run bun run build:client first`],
         };
     }
 
