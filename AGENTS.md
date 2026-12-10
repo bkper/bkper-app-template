@@ -64,7 +64,7 @@ Imports flow one way: client and server import `shared/` and never each other; `
 - `bun run check:test` — Vitest in every workspace, including the OpenAPI snapshot `server/src/api/openapi.snapshot.json`.
 - `bun run check:build` — client production build.
 - `bun run check:bundle` — the JavaScript the first screen loads stays under its brotli budget in `scripts/check-bundle-budget.ts`; load later screens lazily instead of raising it.
-- `bun run check:ui` — UI baseline: Web Awesome and `@bkper/web-design` dependencies, theme CSS, theme script before the app entry, a static shell in `#app` of `client/index.html`, `client/src/kit/web-awesome.ts`.
+- `bun run check:ui` — UI baseline: Web Awesome, `@bkper/web-design` and `@bkper/web-components` dependencies, theme CSS, the theme script before the app entry (inlined by `client/vite.config.ts`), a static shell in `#app` of `client/index.html`, `client/src/kit/web-awesome.ts`, and a built `index.html` that loads only Vite's `/assets/` scripts.
 
 Never loosen a lint rule, tsconfig flag, or test to get green. A lint exception needs its reason written next to it in `oxlint.config.ts`.
 

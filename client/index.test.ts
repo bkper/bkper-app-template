@@ -9,12 +9,12 @@ function loadIndexDocument(): Document {
 }
 
 describe("theme initialization", () => {
-    it("loads the shared first-paint theme script before the app module", () => {
+    it("loads the shared first-paint theme script from the installed package before the app module", () => {
         const doc = loadIndexDocument();
         const scripts = Array.from(doc.querySelectorAll("head script"));
 
-        const themeScriptIndex = scripts.findIndex((script) =>
-            script.getAttribute("src")?.includes("@bkper/web-components@0.2.0/dist/theme-init.global.js"),
+        const themeScriptIndex = scripts.findIndex(
+            (script) => script.getAttribute("src") === "@bkper/web-components/theme-init.global.js",
         );
         const appModuleIndex = scripts.findIndex(
             (script) => script.getAttribute("type") === "module" && script.getAttribute("src") === "/src/main.ts",
@@ -23,7 +23,6 @@ describe("theme initialization", () => {
         expect(themeScriptIndex).toBe(0);
         expect(appModuleIndex).toBeGreaterThanOrEqual(0);
         expect(themeScriptIndex).toBeLessThan(appModuleIndex);
-        expect(scripts[themeScriptIndex]?.getAttribute("crossorigin")).toBe("anonymous");
     });
 
     it("has the element the app mounts in", () => {

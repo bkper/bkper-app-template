@@ -3,13 +3,15 @@ import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Option, Schema } from "effect";
 
-const REQUIRED_CLIENT_DEPENDENCIES = ["@awesome.me/webawesome", "@bkper/web-design"] as const;
+const REQUIRED_CLIENT_DEPENDENCIES = ["@awesome.me/webawesome", "@bkper/web-design", "@bkper/web-components"] as const;
 const decodeClientPackage = Schema.decodeUnknownOption(
     Schema.fromJsonString(
         Schema.Struct({ dependencies: Schema.optional(Schema.Record(Schema.String, Schema.Unknown)) }),
     ),
 );
 const APP_ENTRY = "/src/main.ts";
+const THEME_INIT = "@bkper/web-components/theme-init.global.js";
+const BUILT_INDEX = "dist/client/index.html";
 const WEB_AWESOME_KIT = "client/src/kit/web-awesome.ts";
 const REQUIRED_SKILL_FILES = [
     ".agents/skills/webawesome/SKILL.md",
@@ -116,11 +118,32 @@ async function checkThemeInitOrder(projectRoot: string): Promise<Array<string>> 
     }
 
     const scriptSources = getScriptSources(html);
-    const themeInitIndex = scriptSources.findIndex((source) => source.includes("theme-init.global.js"));
+    const themeInitIndex = scriptSources.indexOf(THEME_INIT);
     const appModuleIndex = scriptSources.indexOf(APP_ENTRY);
 
     if (themeInitIndex < 0 || appModuleIndex < 0 || themeInitIndex > appModuleIndex) {
-        return [`client/index.html must load theme-init.global.js before ${APP_ENTRY}`];
+        return [
+            `client/index.html must load ${THEME_INIT} before ${APP_ENTRY}: client/vite.config.ts inlines it from the installed package.`,
+        ];
+    }
+
+    return [];
+}
+
+async function checkBuiltScripts(projectRoot: string): Promise<Array<string>> {
+    const html = await readTextFile(projectRoot, BUILT_INDEX);
+    if (html === undefined) {
+        return [`Missing ${BUILT_INDEX}: run bun run build:client first`];
+    }
+
+    const outside = getScriptSources(html).filter((source) => !/^\/assets\/[^/]+\.js$/.test(source));
+    if (outside.length > 0) {
+        return [
+            [
+                `${BUILT_INDEX} must load only scripts Vite built under /assets/, but loads ${outside.join(", ")}.`,
+                "Import code from the app's modules, so it is served from the app's origin and cached by its content hash.",
+            ].join("\n"),
+        ];
     }
 
     return [];
@@ -176,6 +199,7 @@ export async function checkUiBaseline(projectRootInput?: string | URL): Promise<
         checkSyncedSkills(projectRoot),
         checkStyleImports(projectRoot),
         checkThemeInitOrder(projectRoot),
+        checkBuiltScripts(projectRoot),
         checkStaticShell(projectRoot),
         checkWebAwesomeKit(projectRoot),
     ]);
