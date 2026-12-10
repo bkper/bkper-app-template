@@ -30,7 +30,10 @@ const balancesOf = (bookId: string) => {
 const signInRequests: Array<string> = [];
 
 /** Bkper as the browser reaches it: sign-in through the page's `/auth/refresh`, and Bkper's REST API. */
-const answerBkper = (refresh: () => Response) =>
+const answerBkper = (
+    refresh: () => Response,
+    user: () => Promise<Response> = async () => Response.json({ name: "Ada" }),
+) =>
     vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
         const request = new Request(input, init);
         const { pathname } = new URL(request.url);
@@ -39,7 +42,7 @@ const answerBkper = (refresh: () => Response) =>
             return refresh();
         }
         if (pathname === "/v5/user") {
-            return Response.json({ name: "Ada" });
+            return user();
         }
         if (pathname === "/v5/books/") {
             return Response.json({ items: BOOKS });
@@ -48,6 +51,8 @@ const answerBkper = (refresh: () => Response) =>
     });
 
 const signedIn = () => Response.json({ accessToken: "token-1" });
+
+const neverAnswers = () => new Promise<Response>(() => {});
 
 /** The app's own API, answering each Book's balances once `gate` lets that Book through. */
 const AppApiServer = (gate: (bookId: string) => Effect.Effect<void> = () => Effect.void) =>
@@ -98,6 +103,18 @@ describe("App", () => {
             yield* play.expect(Locator.text("Savings Cash")).toExist();
             assert.deepStrictEqual(history.entries(), ["/", "/?bookId=book-2"]);
             assert.lengthOf(signInRequests, 1);
+        }).pipe(withApp(history));
+    });
+
+    it.effect("lists the Books and shows a Book while the person's name is still loading", () => {
+        const history = Router.memoryHistory("/");
+        return Effect.gen(function* () {
+            answerBkper(signedIn, neverAnswers);
+            const play = yield* mount(false);
+
+            yield* play.expect(heading("Hello!")).toExist();
+            yield* play.click(Locator.text("Savings"));
+            yield* play.expect(Locator.text("Savings Cash")).toExist();
         }).pipe(withApp(history));
     });
 
@@ -165,7 +182,7 @@ describe("App", () => {
                 .expect(Locator.tag("wa-callout"))
                 .toHaveText("Could not load your Bkper data. Please reload and try again.");
             yield* play.expect(Locator.text("secret session detail", { exact: false })).toBeAbsent();
-            yield* play.expect(back).toBeAbsent();
+            yield* play.expect(heading("Could not load selected book")).toExist();
         }).pipe(withApp(history));
     });
 

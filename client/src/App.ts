@@ -1,12 +1,8 @@
-import { BackToBooks, Card, Container, LoadingCard, Notice } from "#components/Panel";
-import { LoadFailed } from "#domain/LoadFailed";
-import { GetCurrentUser } from "#queries/GetCurrentUser";
-import { Layer, Schema } from "effect";
-import { AsyncResult } from "effect/reactivity";
+import { BackToBooks, Card, Container, Notice } from "#components/Panel";
+import { Schema } from "effect";
 import { Command, Component, Head, Router, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { Auth } from "./connectors/Auth.ts";
-import { BkperApi } from "./connectors/BkperApi.ts";
 import { BookBalancesPage } from "./pages/BookBalancesPage.ts";
 import { BooksPage } from "./pages/BooksPage.ts";
 import type { HomeRoute } from "./routes.ts";
@@ -27,15 +23,14 @@ const titled = (page: string) => `${page} · ${APP_NAME}`;
 const homeOf = (route: AppRoute): HomeRoute => (route._tag === "Home" ? route : AppRoute.Home({ search: {} }));
 
 /**
- * The app once the signed-in person is known: the Book list, or the Book the URL selects. `embedded` is true inside a
- * Book, where selecting a Book only replaces the URL.
+ * The app: the Book list, or the Book the URL selects. `embedded` is true inside a Book, where selecting a Book only
+ * replaces the URL. It waits for nothing: each page loads only what it shows.
  */
 export const AppNoDeps = Html.component({
     name: "App",
     props: Schema.Struct({ route: AppRoute, embedded: Schema.Boolean }),
     model: Schema.Struct({ route: AppRoute }),
     message: AppMessage,
-    queries: { user: { query: GetCurrentUser, args: () => ({}) } },
 }).make({
     init: ($) => ({ route: $.props.route }),
     update: {
@@ -56,33 +51,25 @@ export const AppNoDeps = Html.component({
     ],
     view: (h, model) =>
         h.div.class("app").children(
-            AsyncResult.match(h.queries.user, {
-                onInitial: () => Container(h).children(LoadingCard(h)),
-                onFailure: ({ cause }) =>
-                    Container(h).children(Card(h).children(Notice(h, LoadFailed.messageOf(cause), "danger"))),
-                onSuccess: ({ value: user }) =>
-                    AppRoute.match(model.route, {
-                        Home: ({ search: { bookId } }) =>
-                            bookId === undefined
-                                ? BooksPage(h, {
-                                      props: { displayName: user.displayName },
-                                      onEmit: { Picked: ({ bookId }) => AppMessage.PickedBooksPage({ bookId }) },
-                                  })
-                                : BookBalancesPage(h, {
-                                      key: bookId,
-                                      props: { bookId },
-                                      onEmit: { RequestedClose: () => AppMessage.RequestedCloseBookBalancesPage() },
-                                  }),
-                        NotFound: () =>
-                            Container(h).children(
-                                BackToBooks(h, AppMessage.ClickedBackToBooks()),
-                                Card(h).children(Notice(h, "Page not found")),
-                            ),
-                    }),
+            AppRoute.match(model.route, {
+                Home: ({ search: { bookId } }) =>
+                    bookId === undefined
+                        ? BooksPage(h, {
+                              onEmit: { Picked: ({ bookId }) => AppMessage.PickedBooksPage({ bookId }) },
+                          })
+                        : BookBalancesPage(h, {
+                              key: bookId,
+                              props: { bookId },
+                              onEmit: { RequestedClose: () => AppMessage.RequestedCloseBookBalancesPage() },
+                          }),
+                NotFound: () =>
+                    Container(h).children(
+                        BackToBooks(h, AppMessage.ClickedBackToBooks()),
+                        Card(h).children(Notice(h, "Page not found")),
+                    ),
             }),
         ),
 });
 
-export const App = AppNoDeps.pipe(
-    Component.provide(GetCurrentUser.layer.pipe(Layer.provide(BkperApi.layer), Layer.provideMerge(Auth.layer))),
-);
+// The root owns the one sign-in its pages share.
+export const App = AppNoDeps.pipe(Component.provide(Auth.layer));

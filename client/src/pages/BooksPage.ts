@@ -1,6 +1,7 @@
 import { Card, Container, LoadingCard, Notice, Panel } from "#components/Panel";
 import type { BookListItem } from "#domain/BookListItem";
 import { LoadFailed } from "#domain/LoadFailed";
+import { GetCurrentUser } from "#queries/GetCurrentUser";
 import { ListBooks } from "#queries/ListBooks";
 import { Layer, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
@@ -33,14 +34,16 @@ const BookButton = (h: Html.H<BooksPageMessage>, book: BookListItem) =>
                 .children(h.span.class("book-name").children(book.name), h.span.class("hint").children("Open")),
         );
 
-/** The Books the signed-in person can open, to pick one. */
+/** The Books the signed-in person can open, to pick one. The greeting adds their name once it loads. */
 export const BooksPageNoDeps = Html.component({
     name: "BooksPage",
-    props: Schema.Struct({ displayName: Schema.String }),
     model: Schema.Struct({}),
     message: BooksPageMessage,
     events: BooksPageEvents,
-    queries: { books: { query: ListBooks, args: () => ({}) } },
+    queries: {
+        books: { query: ListBooks, args: () => ({}) },
+        user: { query: GetCurrentUser, args: () => ({}) },
+    },
 }).make({
     init: () => ({}),
     update: {
@@ -55,7 +58,9 @@ export const BooksPageNoDeps = Html.component({
                 onSuccess: ({ value: books }) =>
                     Panel(h, {
                         eyebrow: "My Bkper App",
-                        title: `Hello, ${h.props.displayName}!`,
+                        title: AsyncResult.isSuccess(h.queries.user)
+                            ? `Hello, ${h.queries.user.value.displayName}!`
+                            : "Hello!",
                         subtitle: "Select a book to continue",
                     }).children(
                         books.length === 0
@@ -67,5 +72,10 @@ export const BooksPageNoDeps = Html.component({
 });
 
 export const BooksPage = BooksPageNoDeps.pipe(
-    Component.provide(ListBooks.layer.pipe(Layer.provide(BkperApi.layer), Layer.provide(Auth.layer))),
+    Component.provide(
+        Layer.mergeAll(ListBooks.layer, GetCurrentUser.layer).pipe(
+            Layer.provide(BkperApi.layer),
+            Layer.provide(Auth.layer),
+        ),
+    ),
 );
