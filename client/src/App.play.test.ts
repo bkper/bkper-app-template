@@ -195,6 +195,30 @@ describe("App", () => {
         }).pipe(withApp(history));
     });
 
+    it.effect("leads from a page it cannot find back to the Book list", () => {
+        const history = Router.memoryHistory("/nowhere");
+        return Effect.gen(function* () {
+            answerBkper(signedIn);
+            const play = yield* mount(false);
+
+            yield* play.click(back);
+            yield* play.expect(bookList).toExist();
+            assert.deepStrictEqual(history.entries(), ["/nowhere", "/"]);
+        }).pipe(withApp(history));
+    });
+
+    it.effect("only replaces the URL when leaving a page it cannot find inside a Book", () => {
+        const history = Router.memoryHistory("/nowhere");
+        return Effect.gen(function* () {
+            answerBkper(signedIn);
+            const play = yield* mount(true);
+
+            yield* play.click(back);
+            yield* play.expect(bookList).toExist();
+            assert.deepStrictEqual(history.entries(), ["/"]);
+        }).pipe(withApp(history));
+    });
+
     it.effect("keeps showing the latest Book when an earlier one answers last", () => {
         const history = Router.memoryHistory("/");
         const slowBook = Deferred.makeUnsafe<void>();
