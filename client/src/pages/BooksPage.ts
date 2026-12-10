@@ -4,7 +4,7 @@ import { LoadFailed } from "#domain/LoadFailed";
 import { ListBooks } from "#queries/ListBooks";
 import { Layer, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { Component, UiSchema } from "effect/ui";
+import { Component, Head, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { Auth } from "../connectors/Auth.ts";
 import { BkperApi } from "../connectors/BkperApi.ts";
@@ -46,6 +46,7 @@ export const BooksPageNoDeps = Html.component({
     update: {
         ClickedBook: ($, { bookId }) => $.emit(BooksPageEvents.Picked({ bookId })),
     },
+    head: () => [Head.title("Books")],
     view: (h) =>
         Container(h).children(
             AsyncResult.match(h.queries.books, {
