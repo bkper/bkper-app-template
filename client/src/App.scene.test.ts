@@ -73,8 +73,8 @@ describe("App", () => {
                 .expect(Locator.tag("wa-callout"))
                 .toHaveText("Page not found")
                 .click(Locator.text("← Back to books"))
-                .expectExact(patchBookId(home, undefined, "replace"))
-                .resolve(Router.PatchSearch, "navigated");
+                .expectExact(Router.replace(AppRoute, home))
+                .resolve(Router.Replace, "navigated");
         }),
     );
 });

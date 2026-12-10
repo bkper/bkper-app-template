@@ -10,7 +10,7 @@ import { BkperApi } from "./connectors/BkperApi.ts";
 import { BookBalancesPage } from "./pages/BookBalancesPage.ts";
 import { BooksPage } from "./pages/BooksPage.ts";
 import type { HomeRoute } from "./routes.ts";
-import { AppRoute, selectBook } from "./routes.ts";
+import { AppRoute, openBookList, selectBook } from "./routes.ts";
 
 export const AppMessage = UiSchema.TaggedEnum({
     ChangedRoute: { route: AppRoute },
@@ -44,8 +44,7 @@ export const AppNoDeps = Html.component({
             $.run(selectBook(homeOf($.model.route), bookId, $.props.embedded).pipe(Command.asNoop)),
         RequestedCloseBookBalancesPage: ($) =>
             $.run(selectBook(homeOf($.model.route), undefined, $.props.embedded).pipe(Command.asNoop)),
-        ClickedBackToBooks: ($) =>
-            $.run(selectBook(homeOf($.model.route), undefined, $.props.embedded).pipe(Command.asNoop)),
+        ClickedBackToBooks: ($) => $.run(openBookList($.props.embedded).pipe(Command.asNoop)),
     },
     subscriptions: ({ model }) => [
         Router.subscription(AppRoute, model.route, (route) => AppMessage.ChangedRoute({ route })),

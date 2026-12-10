@@ -16,3 +16,7 @@ export type HomeRoute = Extract<AppRoute, { readonly _tag: "Home" }>;
  */
 export const selectBook = (route: HomeRoute, bookId: string | undefined, embedded: boolean) =>
     Router.patchSearch(AppRoute, route, { bookId }, { history: embedded ? "replace" : "push" });
+
+/** Opens the Book list from another page, as `selectBook` does: a history entry standalone, a replaced URL embedded. */
+export const openBookList = (embedded: boolean) =>
+    (embedded ? Router.replace : Router.push)(AppRoute, AppRoute.Home({ search: {} }));
