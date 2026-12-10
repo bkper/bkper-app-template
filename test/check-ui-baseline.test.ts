@@ -10,6 +10,20 @@ const WEB_AWESOME_KIT = [
     'export const WaButton = Html.customElement({ tag: "wa-button" });',
 ].join("\n");
 
+function builtIndexHtml(...headScripts: Array<string>): string {
+    return [
+        "<!doctype html>",
+        "<html>",
+        "<head>",
+        "<script>document.documentElement.classList.add('wa-dark')</script>",
+        '<script type="module" crossorigin src="/assets/index-a1b2c3.js"></script>',
+        ...headScripts,
+        "</head>",
+        '<body><div id="app"></div></body>',
+        "</html>",
+    ].join("\n");
+}
+
 const tempRoots: Array<string> = [];
 
 async function createTempRoot(): Promise<string> {
@@ -34,6 +48,7 @@ async function createValidProjectFixture(): Promise<string> {
             dependencies: {
                 "@awesome.me/webawesome": "latest",
                 "@bkper/web-design": "latest",
+                "@bkper/web-components": "latest",
             },
         }),
     );
@@ -51,7 +66,7 @@ async function createValidProjectFixture(): Promise<string> {
             "<!doctype html>",
             "<html>",
             "<head>",
-            '<script src="https://cdn.example/theme-init.global.js"></script>',
+            '<script src="@bkper/web-components/theme-init.global.js"></script>',
             '<script type="module" src="/src/main.ts"></script>',
             "</head>",
             '<body><div id="app"><div class="app-shell">Loading...</div></div></body>',
@@ -59,6 +74,7 @@ async function createValidProjectFixture(): Promise<string> {
         ].join("\n"),
     );
     await writeFixtureFile(root, "client/src/kit/web-awesome.ts", WEB_AWESOME_KIT);
+    await writeFixtureFile(root, "dist/client/index.html", builtIndexHtml());
 
     return root;
 }
@@ -91,13 +107,72 @@ describe("checkUiBaseline", () => {
             "client/index.html",
             [
                 '<script type="module" src="/src/main.ts"></script>',
-                '<script src="https://cdn.example/theme-init.global.js"></script>',
+                '<script src="@bkper/web-components/theme-init.global.js"></script>',
             ].join("\n"),
         );
 
         const failures = await checkUiBaseline(root);
 
-        expect(failures.join("\n")).toContain("client/index.html must load theme-init.global.js before /src/main.ts");
+        expect(failures.join("\n")).toContain(
+            "client/index.html must load @bkper/web-components/theme-init.global.js before /src/main.ts",
+        );
+    });
+
+    it("fails when the theme init script comes from another origin", async () => {
+        const root = await createValidProjectFixture();
+        await writeFixtureFile(
+            root,
+            "client/index.html",
+            [
+                '<script src="https://cdn.jsdelivr.net/npm/@bkper/web-components@0.2.0/dist/theme-init.global.js"></script>',
+                '<script type="module" src="/src/main.ts"></script>',
+                '<body><div id="app"><div class="app-shell">Loading...</div></div></body>',
+            ].join("\n"),
+        );
+
+        const failures = await checkUiBaseline(root);
+
+        expect(failures.join("\n")).toContain(
+            "client/index.html must load @bkper/web-components/theme-init.global.js before /src/main.ts",
+        );
+    });
+
+    it("fails when @bkper/web-components is not a client dependency", async () => {
+        const root = await createValidProjectFixture();
+        await writeFixtureFile(
+            root,
+            "client/package.json",
+            JSON.stringify({ dependencies: { "@awesome.me/webawesome": "latest", "@bkper/web-design": "latest" } }),
+        );
+
+        const failures = await checkUiBaseline(root);
+
+        expect(failures.join("\n")).toContain("Missing client/package.json dependency @bkper/web-components");
+    });
+
+    it.each([
+        ["a third-party script", '<script src="https://cdn.example/theme-init.global.js"></script>'],
+        ["a protocol-relative script", '<script src="//cdn.example/theme-init.global.js"></script>'],
+        ["the theme script left uninlined", '<script src="@bkper/web-components/theme-init.global.js"></script>'],
+        ["a script outside Vite's hashed assets", '<script src="/theme-init.global.js"></script>'],
+    ])("fails when the built index.html loads %s", async (_, script) => {
+        const root = await createValidProjectFixture();
+        await writeFixtureFile(root, "dist/client/index.html", builtIndexHtml(script));
+
+        const failures = await checkUiBaseline(root);
+
+        expect(failures.join("\n")).toContain(
+            "dist/client/index.html must load only scripts Vite built under /assets/",
+        );
+    });
+
+    it("fails when the client is not built", async () => {
+        const root = await createValidProjectFixture();
+        await rm(join(root, "dist"), { recursive: true });
+
+        const failures = await checkUiBaseline(root);
+
+        expect(failures.join("\n")).toContain("Missing dist/client/index.html: run bun run build:client first");
     });
 
     it("fails with useful guidance when #app in client/index.html is empty", async () => {
@@ -106,7 +181,7 @@ describe("checkUiBaseline", () => {
             root,
             "client/index.html",
             [
-                '<script src="https://cdn.example/theme-init.global.js"></script>',
+                '<script src="@bkper/web-components/theme-init.global.js"></script>',
                 '<script type="module" src="/src/main.ts"></script>',
                 '<body><div id="app">\n    </div></body>',
             ].join("\n"),
@@ -124,7 +199,7 @@ describe("checkUiBaseline", () => {
             root,
             "client/index.html",
             [
-                '<script src="https://cdn.example/theme-init.global.js"></script>',
+                '<script src="@bkper/web-components/theme-init.global.js"></script>',
                 '<script type="module" src="/src/main.ts"></script>',
                 "<body></body>",
             ].join("\n"),
