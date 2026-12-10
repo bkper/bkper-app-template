@@ -3,7 +3,7 @@ import { LoadFailed } from "#domain/LoadFailed";
 import { GetBookBalances } from "#queries/GetBookBalances";
 import { Layer, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { Component, UiSchema } from "effect/ui";
+import { Component, Head, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import type { BalanceSummary } from "my-bkper-app-shared/domain/BalanceSummary";
 import { AppApiClient } from "../connectors/AppApiClient.ts";
@@ -18,6 +18,8 @@ export const BookBalancesPageEvents = UiSchema.TaggedEnum({
     RequestedClose: {},
 });
 export type BookBalancesPageEvents = typeof BookBalancesPageEvents.Type;
+
+const UNNAMED_BOOK = "Selected book";
 
 const BalanceRow = (h: Html.H<BookBalancesPageMessage>, balance: BalanceSummary) =>
     h.div
@@ -40,6 +42,13 @@ export const BookBalancesPageNoDeps = Html.component({
     update: {
         ClickedBackToBooks: ($) => $.emit(BookBalancesPageEvents.RequestedClose()),
     },
+    head: ({ queries }) => [
+        Head.title(
+            AsyncResult.isSuccess(queries.balances)
+                ? (queries.balances.value.book.name ?? UNNAMED_BOOK)
+                : "Book balances",
+        ),
+    ],
     view: (h) =>
         Container(h).children(
             BackToBooks(h, BookBalancesPageMessage.ClickedBackToBooks()),
@@ -54,7 +63,7 @@ export const BookBalancesPageNoDeps = Html.component({
                 onSuccess: ({ value }) =>
                     Panel(h, {
                         eyebrow: "Book balances",
-                        title: value.book.name ?? "Selected book",
+                        title: value.book.name ?? UNNAMED_BOOK,
                         subtitle: "Accounts",
                     }).children(
                         value.balances.length === 0

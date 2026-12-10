@@ -169,6 +169,32 @@ describe("App", () => {
         }).pipe(withApp(history));
     });
 
+    it.effect("names each page in the title the browser shows and the Router announces", () => {
+        const history = Router.memoryHistory("/");
+        return Effect.gen(function* () {
+            answerBkper(signedIn);
+            const play = yield* mount(false);
+
+            yield* play.expect(bookList).toExist();
+            assert.strictEqual(play.root.head().title, "Books · My Bkper App");
+
+            yield* play.click(Locator.text("Savings"));
+            yield* play.expect(Locator.text("Savings Cash")).toExist();
+            assert.strictEqual(play.root.head().title, "Savings · My Bkper App");
+        }).pipe(withApp(history));
+    });
+
+    it.effect("names a page it cannot find", () => {
+        const history = Router.memoryHistory("/nowhere");
+        return Effect.gen(function* () {
+            answerBkper(signedIn);
+            const play = yield* mount(false);
+
+            yield* play.expect(Locator.text("Page not found")).toExist();
+            assert.strictEqual(play.root.head().title, "Page not found · My Bkper App");
+        }).pipe(withApp(history));
+    });
+
     it.effect("keeps showing the latest Book when an earlier one answers last", () => {
         const history = Router.memoryHistory("/");
         const slowBook = Deferred.makeUnsafe<void>();

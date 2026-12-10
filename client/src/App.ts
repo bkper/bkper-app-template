@@ -3,7 +3,7 @@ import { LoadFailed } from "#domain/LoadFailed";
 import { GetCurrentUser } from "#queries/GetCurrentUser";
 import { Layer, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { Command, Component, Router, UiSchema } from "effect/ui";
+import { Command, Component, Head, Router, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { Auth } from "./connectors/Auth.ts";
 import { BkperApi } from "./connectors/BkperApi.ts";
@@ -19,6 +19,10 @@ export const AppMessage = UiSchema.TaggedEnum({
     ClickedBackToBooks: {},
 });
 export type AppMessage = typeof AppMessage.Type;
+
+const APP_NAME = "My Bkper App";
+
+const titled = (page: string) => `${page} · ${APP_NAME}`;
 
 const homeOf = (route: AppRoute): HomeRoute => (route._tag === "Home" ? route : AppRoute.Home({ search: {} }));
 
@@ -45,6 +49,11 @@ export const AppNoDeps = Html.component({
     },
     subscriptions: ({ model }) => [
         Router.subscription(AppRoute, model.route, (route) => AppMessage.ChangedRoute({ route })),
+    ],
+    // The template wraps each page's own title, never this instance's.
+    head: ({ model }) => [
+        Head.title(model.route._tag === "NotFound" ? titled("Page not found") : APP_NAME),
+        Head.titleTemplate(titled),
     ],
     view: (h, model) =>
         h.div.class("app").children(
