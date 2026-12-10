@@ -22,6 +22,7 @@ Treat the app API as a first-class product surface:
 - Expose reusable app behavior through typed `/api/v1/*` routes whenever it may be used by more than one caller. The shipped web client is only one consumer; scripts, external clients, and agents call the same routes.
 - Design API operations around the app's domain behavior, not around the current UI.
 - Keep business behavior in server services and expose it through thin HttpApi handlers. Keep components focused on rendering and user intent; do not hide app behavior only in the UI.
+- The client reads Bkper directly only for what the signed-in person can already see; every write and app behavior goes through `/api/v1`.
 - Prefer adding meaning with Schemas and Bkper properties before adding new structural layers.
 
 ## Layer map
@@ -43,10 +44,10 @@ client/src/          — Effect UI: main.ts (entry), App.ts (root, owns the rout
 ├── queries/         — one Query per file
 ├── domain/          — client-only Schemas, errors, pure functions
 ├── connectors/      — Auth (@bkper/web-auth), BkperApi (bkper-js), AppApiClient (HttpApiClient of AppApi)
-└── kit/web-awesome.ts — the Web Awesome elements the client uses, bound with Html.customElement
+└── kit/               — Web Awesome elements bound with Html.customElement: web-awesome.ts, plus a file for those only lazily loaded screens use
 ```
 
-Imports flow one way: client and server import `shared/` and never each other; `shared/` imports only `effect`; pages compose components and queries; queries use connectors and domain Schemas; only App imports pages. Tests sit beside the code they test (`BooksPage.scene.test.ts`, `Balances.test.ts`), use fake Layers, and never read from or write to live Books.
+Imports flow one way: client and server import `shared/` and never each other; `shared/` imports only `effect`; pages compose components and queries; queries use connectors and domain Schemas; only App imports pages. Only connectors reach the network. Tests sit beside the code they test (`BooksPage.scene.test.ts`, `Balances.test.ts`), use fake Layers, and never read from or write to live Books.
 
 ## Enforced checks
 
@@ -118,7 +119,7 @@ Do not implement custom OAuth flows, redirect handling, or token refresh.
 
 ## UI grounding
 
-- Use Web Awesome components for every visible control; bind each new one in `client/src/kit/web-awesome.ts`.
+- Use Web Awesome components for every visible control; bind each new one in `client/src/kit/web-awesome.ts`, or in a kit file of its own when only lazily loaded screens use it, so the first screen stays within its budget.
 - Style with `@bkper/web-design` tokens in `client/src/styles.css` instead of ad-hoc design constants.
 - Keep the look consistent with Bkper: light and dark themes, sidebar width when embedded in a Book, phone width.
 
