@@ -149,13 +149,28 @@ Before considering a code change complete:
 ## Build and deploy
 
 ```bash
-bun run deploy:preview # local build + explicit preview deployment
-bun run deploy         # local build + explicit production deployment
+bun run deploy:preview # check, local build + explicit preview deployment
+bun run deploy         # check, local build + explicit production deployment
 ```
 
-Git push never deploys. Managed sync/deploy safely push a clean committed attached branch and deployment verifies that exact remote commit before uploading the existing local build. This is best-effort source provenance, not reproducible remote CI. External and monorepo workflows retain direct upload behavior.
+Git push never deploys. Each environment holds one deployment, so for managed source the Platform deploys only the latest commit on `main`. Keep unfinished work on `main` too, gated in code to the preview environment. Managed sync/deploy safely push a clean committed attached branch and deployment verifies that exact remote commit before uploading the existing local build. This is best-effort source provenance, not reproducible remote CI. External and monorepo workflows retain direct upload behavior.
 
-For a managed rollback, create an attached `rollback/<name>` branch at the selected commit, build locally, and deploy explicitly. To clone managed source, run `bkper app clone <appId> [path]`, enter the clone, and run `bun install`; clone never executes repository lifecycle scripts.
+Before any deploy:
+
+1. Run `git switch main && git pull --ff-only`; `git status` shows a clean tree.
+2. In `bkper app status`, the commit live in the target environment is part of `main` (`git merge-base --is-ancestor <sha> main`). If it is not, stop and ask the person: the deploy would drop someone's work.
+3. Review new migrations: add first, remove in a later deploy, never a breaking change in one step.
+
+After deploying to preview:
+
+4. `bkper app status` shows your `HEAD` on preview.
+5. `bkper app logs --preview --since 10m --level warn` shows no new errors.
+6. Call each changed route with `bkper app api request <appId> <path> --preview`, and open each changed screen on the preview in light and dark themes.
+7. Report what changed, the preview URL, and what you checked. Deploy to production only after the person explicitly approves.
+
+In production, deploy the commit that passed preview (its preview SHA is your `HEAD`), then repeat steps 4 and 5 without `--preview`.
+
+To return to earlier code, revert it on `main` and deploy it like any change. To clone managed source, run `bkper app clone <appId> [path]`, enter the clone, and run `bun install`; clone never executes repository lifecycle scripts.
 
 Build output: client → `dist/client/`, Worker bundle → `dist/server/`.
 <!-- APP_STANDARDS:END -->

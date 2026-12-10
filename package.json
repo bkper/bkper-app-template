@@ -37,8 +37,8 @@
         "test:shared": "bun run --filter ./shared test",
         "test:client": "bun run --filter ./client test",
         "test:server": "bun run --filter ./server test",
-        "deploy": "bun run build && bkper app sync && bkper app deploy",
-        "deploy:preview": "bun run build && bkper app sync && bkper app deploy --preview"
+        "deploy": "bun run check && bun run build && bkper app sync && bkper app deploy",
+        "deploy:preview": "bun run check && bun run build && bkper app sync && bkper app deploy --preview"
     },
     "devDependencies": {
         "@cloudflare/oxlint-config": "0.2.0",
