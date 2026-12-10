@@ -21,6 +21,18 @@ afterEach(() => {
 const withAuth = (auth: Layer.Layer<Auth>) => Effect.provide(BkperApi.layer.pipe(Layer.provide(auth)));
 
 describe("BkperApi", () => {
+    // The browser only reads what the signed-in person can already see. Every write and every app behavior goes
+    // through the app API, so scripts and agents can do it too.
+    it.effect("only reads from Bkper", () =>
+        Effect.gen(function* () {
+            const bkper = yield* BkperApi;
+
+            for (const operation of Object.keys(bkper)) {
+                assert.match(operation, /^(get|list)[A-Z]/, `${operation} must be a read: add writes to the app API`);
+            }
+        }).pipe(withAuth(FakeAuth())),
+    );
+
     it.effect("gets the signed-in person's profile with their access token", () =>
         Effect.gen(function* () {
             answer(Response.json({ name: "Ada", fullName: "Ada Lovelace" }));

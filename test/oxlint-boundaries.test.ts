@@ -47,6 +47,32 @@ const violations: ReadonlyArray<{ readonly rule: BoundaryRule; readonly path: st
         source: 'import "@bkper/web-auth";',
     },
     { rule: "no-restricted-imports", path: "server/src/services/UsesBkperJs.ts", source: 'import "bkper-js";' },
+    { rule: "no-restricted-imports", path: "client/src/queries/UsesHttp.ts", source: 'import "effect/http";' },
+    {
+        rule: "no-restricted-globals",
+        path: "client/src/components/OpensSocket.ts",
+        source: 'export const open = () => new WebSocket("wss://example.com");',
+    },
+    {
+        rule: "no-restricted-globals",
+        path: "client/src/components/QueriesDocument.ts",
+        source: 'export const app = () => document.querySelector("#app");',
+    },
+    {
+        rule: "no-restricted-globals",
+        path: "client/src/pages/Stores.ts",
+        source: 'export const save = () => localStorage.setItem("key", "value");',
+    },
+    {
+        rule: "no-restricted-globals",
+        path: "client/src/components/Waits.ts",
+        source: "export const wait = (done: () => void) => setTimeout(done, 10);",
+    },
+    ...["client/src/domain", "server/src/services", "shared/src/domain"].map((folder) => ({
+        rule: "no-restricted-globals" as const,
+        path: `${folder}/ReadsDate.ts`,
+        source: "export const now = () => Date.now();",
+    })),
     {
         rule: "no-restricted-globals",
         path: "client/src/queries/Fetches.ts",
@@ -60,7 +86,7 @@ const violations: ReadonlyArray<{ readonly rule: BoundaryRule; readonly path: st
     {
         rule: "no-restricted-globals",
         path: "client/src/pages/ReadsLocation.ts",
-        source: "export const href = () => window.location.href;",
+        source: "export const href = () => location.href;",
     },
     {
         rule: "no-restricted-globals",
@@ -105,10 +131,20 @@ const allowed = {
     ].join("\n"),
     "client/src/pages/BooksPage.scene.test.ts": 'import "./BooksPage.ts";',
     "client/src/kit/web-awesome.ts": 'import "@awesome.me/webawesome/dist/components/button/button.js";',
+    "client/src/kit/web-awesome-forms.ts": 'import "@awesome.me/webawesome/dist/components/dialog/dialog.js";',
+    "client/src/main.ts": 'import "effect/http";\nexport const app = () => document.getElementById("app");',
+    "client/src/main.test.ts": 'export const shell = () => document.querySelector("#app");',
+    "client/src/App.play.test.ts": 'import "effect/http";',
+    "client/src/connectors/AppApiClient.ts": 'import "effect/http";',
+    "client/src/connectors/Storage.ts": 'export const savedAt = () => new Date(localStorage.getItem("at") ?? "");',
     "client/src/connectors/BkperApi.ts": 'import "bkper-js";\nexport const get = () => fetch("https://example.com");',
     "client/src/connectors/Auth.ts": 'import "@bkper/web-auth";\nexport const origin = () => window.location.origin;',
     "client/src/routes.test.ts": "const history = { back: () => 1 };\nexport const back = () => history.back();",
-    "server/src/connectors/BkperApi.ts": 'import "bkper-js";\nexport const get = () => fetch("https://example.com");',
+    "server/src/connectors/BkperApi.ts": [
+        'import "bkper-js";',
+        'export const get = () => fetch("https://example.com");',
+        'export const created = () => new Date("2026-01-28");',
+    ].join("\n"),
 } satisfies Record<string, string>;
 
 const boundaryRules = (rules: DummyRuleMap | undefined): DummyRuleMap => {

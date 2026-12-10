@@ -49,7 +49,7 @@ const imports = {
     webAwesome: {
         regex: String.raw`^@awesome\.me/webawesome(/|$)`,
         message:
-            "Only client/src/kit/web-awesome.ts imports Web Awesome: register and bind the component there with Html.customElement, then use it from the kit.",
+            "Only client/src/kit/ imports Web Awesome: register and bind the component in web-awesome.ts with Html.customElement, or in its own kit file when only lazily loaded screens use it, then use it from the kit.",
     },
     clientBkperJs: {
         regex: "^bkper-js(/|$)",
@@ -59,6 +59,11 @@ const imports = {
     webAuth: {
         regex: "^@bkper/web-auth(/|$)",
         message: "Only client/src/connectors/Auth.ts imports @bkper/web-auth: use the Auth service.",
+    },
+    clientHttp: {
+        regex: "^effect/http(/|$)",
+        message:
+            "Only connectors reach the network: call the app API through client/src/connectors/AppApiClient.ts, and let main.ts provide the HTTP client.",
     },
     serverBkperJs: {
         regex: "^bkper-js(/|$)",
@@ -84,11 +89,36 @@ const imports = {
 const routerOwnsUrl =
     "The Router owns the URL: read it with Router.currentRoute and change it with Router commands, as client/src/routes.ts does.";
 
+const onlyConnectorsReachTheNetwork =
+    "Only connectors reach the network: add the call to a service in client/src/connectors/ or server/src/connectors/.";
+
+const network = ["fetch", "XMLHttpRequest", "WebSocket", "EventSource"].map((name) => ({
+    name,
+    message: onlyConnectorsReachTheNetwork,
+}));
+
+const restrict = (names: ReadonlyArray<string>, message: string) => names.map((name) => ({ name, message }));
+
+const browser = [
+    ...restrict(
+        ["window", "document"],
+        "Effect UI owns the page: take an element with a Mount, follow page events with HtmlSubscription or a subscription, and set the title in the page's head.",
+    ),
+    ...restrict(
+        ["localStorage", "sessionStorage", "indexedDB"],
+        "Browser storage is outside data: add a service in client/src/connectors/.",
+    ),
+    ...restrict(
+        ["setTimeout", "setInterval", "requestAnimationFrame"],
+        "Time goes through Effect, so tests control it: use Effect.sleep, a Schedule or a subscription.",
+    ),
+];
+
 const globals = {
-    fetch: {
-        name: "fetch",
+    date: {
+        name: "Date",
         message:
-            "Only connectors reach the network: add the call to a service in client/src/connectors/ or server/src/connectors/.",
+            "Use DateTime from effect: it reads the Clock, so tests control time with TestClock, and handles time zones and calendar math. Connectors convert outside dates.",
     },
     location: {
         name: "location",
@@ -104,9 +134,15 @@ const globals = {
     },
 } satisfies Record<string, GlobalRestriction>;
 
-const clientImports = [imports.clientToServer, imports.webAwesome, imports.clientBkperJs, imports.webAuth];
-const without = (restrictions: ReadonlyArray<ImportRestriction>, allowed: ImportRestriction) =>
-    restrictions.filter((restriction) => restriction !== allowed);
+const clientImports = [
+    imports.clientToServer,
+    imports.webAwesome,
+    imports.clientBkperJs,
+    imports.webAuth,
+    imports.clientHttp,
+];
+const without = (restrictions: ReadonlyArray<ImportRestriction>, ...allowed: ReadonlyArray<ImportRestriction>) =>
+    restrictions.filter((restriction) => !allowed.includes(restriction));
 
 // An override replaces a rule's options for the files it matches, and the last matching override wins: each boundary
 // lists every restriction of its files, and narrower boundaries follow wider ones. A negated `group` stops oxlint from
@@ -115,20 +151,20 @@ const boundaries: ReadonlyArray<Boundary> = [
     {
         files: ["shared/src/**"],
         imports: [imports.sharedToApp, imports.sharedToPackage],
-        globals: [globals.fetch, globals.console],
+        globals: [...network, globals.date, globals.console],
     },
     { files: ["shared/src/**/*.test.ts"], imports: [imports.sharedToApp, imports.sharedTestToPackage] },
     {
         files: ["server/src/**"],
         imports: [imports.serverToClient, imports.serverBkperJs],
-        globals: [globals.fetch, globals.console],
+        globals: [...network, globals.date, globals.console],
     },
     { files: ["server/src/connectors/**"], globals: [globals.console] },
     { files: ["server/src/connectors/BkperApi{,.test}.ts"], imports: [imports.serverToClient] },
     {
         files: ["client/src/**"],
         imports: clientImports,
-        globals: [globals.fetch, globals.location, globals.history, globals.console],
+        globals: [...network, ...browser, globals.date, globals.location, globals.history, globals.console],
     },
     { files: ["client/src/domain/**"], imports: [...clientImports, imports.domainToApp] },
     { files: ["client/src/components/**"], imports: [...clientImports, imports.componentToPage] },
@@ -137,15 +173,25 @@ const boundaries: ReadonlyArray<Boundary> = [
         excludeFiles: ["client/src/pages/**/*.test.ts"],
         imports: [...clientImports, imports.pageToPage],
     },
-    { files: ["client/src/kit/web-awesome{,.test}.ts"], imports: without(clientImports, imports.webAwesome) },
+    // The entry mounts the App on the page and provides the HTTP client, and tests drive the page and fake responses.
+    {
+        files: ["client/src/main.ts", "client/src/**/*.test.ts"],
+        imports: without(clientImports, imports.clientHttp),
+        globals: [...network, globals.date, globals.location, globals.history, globals.console],
+    },
+    { files: ["client/src/kit/**"], imports: without(clientImports, imports.webAwesome) },
     {
         files: ["client/src/connectors/**"],
+        imports: without(clientImports, imports.clientHttp),
         globals: [globals.location, globals.history, globals.console],
     },
-    { files: ["client/src/connectors/BkperApi{,.test}.ts"], imports: without(clientImports, imports.clientBkperJs) },
+    {
+        files: ["client/src/connectors/BkperApi{,.test}.ts"],
+        imports: without(clientImports, imports.clientBkperJs, imports.clientHttp),
+    },
     {
         files: ["client/src/connectors/Auth{,.test}.ts"],
-        imports: without(clientImports, imports.webAuth),
+        imports: without(clientImports, imports.webAuth, imports.clientHttp),
         // @bkper/web-auth needs the page's origin, and reading `window.location.origin` leaves the URL to the Router.
         globals: [globals.history, globals.console],
     },
