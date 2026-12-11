@@ -164,7 +164,7 @@ Before any deploy:
 
 After deploying to preview:
 
-4. `bkper app status` shows your `HEAD` on preview.
+4. The deploy output's `Verified SHA` is your `HEAD`.
 5. `bkper app logs --preview --since 10m --level warn` shows no new errors.
 6. Call each changed route with `bkper app api request <appId> <path> --preview`, and open each changed screen on the preview in light and dark themes.
 7. Report what changed, the preview URL, and what you checked. Deploy to production only after the person explicitly approves.
