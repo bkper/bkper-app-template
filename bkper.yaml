@@ -1,5 +1,5 @@
 # Bkper App Configuration
-# Full reference: https://raw.githubusercontent.com/bkper/bkper-cli/main/docs/bkper-reference.yaml
+# Full reference: https://bkper.com/docs/platform/apps/configuration
 
 id: my-app
 name: My App
